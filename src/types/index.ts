@@ -8,7 +8,33 @@ export type FoodCategory =
   | 'Dairy'
   | 'Other';
 
-export type DonationStatus = 'Available' | 'Claimed' | 'Collected';
+export type DonationStatus =
+  | 'Available'
+  | 'Pending'
+  | 'Reserved'
+  | 'Picked Up'
+  | 'Completed'
+  | 'Rejected'
+  | 'Expired'
+  | 'Claimed'
+  | 'Collected';
+
+export type ClaimRequestStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Cancelled';
+
+export interface ClaimRequest {
+  id: string;
+  donationId: string;
+  ngoId: string;
+  ngoName: string;
+  ngoPhone: string;
+  ngoEmail: string;
+  ngoLocation: string;
+  requestedQuantity: number;
+  note?: string;
+  status: ClaimRequestStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
 
 export interface UserProfile {
   id: string;
@@ -49,7 +75,22 @@ export interface FoodDonation {
   claimedById?: string;
   claimedByOrg?: string;
   claimedAt?: string;
+  pickedUpAt?: string;
   collectedAt?: string;
+  completedAt?: string;
+  ngoFeedback?: string;
+  donorFeedback?: string;
+  targetNgoId?: string;
+  targetNgoName?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  role: AccountType;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface ToastNotification {

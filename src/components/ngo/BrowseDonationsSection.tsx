@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { DonationCard } from '../ui/DonationCard';
 import { EmptyState } from '../ui/EmptyState';
 import { Button } from '../ui/Button';
+import { ClaimConfirmModal } from './ClaimConfirmModal';
 
 interface BrowseDonationsSectionProps {
   donations: FoodDonation[];
@@ -18,7 +19,17 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
   donations,
   includeAllStatusesToggle = false,
 }) => {
-  const { claimDonation } = useApp();
+  const { currentUser, claimRequests, requestClaim } = useApp();
+  const [claimTarget, setClaimTarget] = useState<FoodDonation | null>(null);
+
+  const pendingDonationIds = useMemo(() => {
+    if (!currentUser) return new Set<string>();
+    return new Set(
+      claimRequests
+        .filter((r) => r.ngoId === currentUser.id && r.status === 'Pending')
+        .map((r) => r.donationId)
+    );
+  }, [claimRequests, currentUser]);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
@@ -235,11 +246,23 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
               donation={donation}
               detailsTo={`/ngo/donations/${donation.id}`}
               isRecommended={idx === 0}
-              onClaim={claimDonation}
+              isPendingRequest={pendingDonationIds.has(donation.id)}
+              onClaim={(id) => {
+                const found = filteredDonations.find((d) => d.id === id);
+                if (found) setClaimTarget(found);
+              }}
             />
           ))}
         </div>
       )}
+
+      <ClaimConfirmModal
+        donation={claimTarget}
+        onClose={() => setClaimTarget(null)}
+        onSubmit={async (id, qty, note) => {
+          await requestClaim(id, qty, note);
+        }}
+      />
     </section>
   );
 };

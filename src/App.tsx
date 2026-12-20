@@ -16,6 +16,7 @@ import { DonationDetailsPage } from './pages/ngo/DonationDetailsPage';
 import { MyClaimsPage } from './pages/ngo/MyClaimsPage';
 import { CollectionHistoryPage } from './pages/ngo/CollectionHistoryPage';
 import { ProfilePage } from './pages/shared/ProfilePage';
+import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -36,6 +37,7 @@ export function App() {
             <Route path="donations" element={<MyDonationsPage />} />
             <Route path="add" element={<AddDonationPage />} />
             <Route path="history" element={<DonationHistoryPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 
@@ -47,6 +49,7 @@ export function App() {
             <Route path="donations/:id" element={<DonationDetailsPage />} />
             <Route path="claims" element={<MyClaimsPage />} />
             <Route path="history" element={<CollectionHistoryPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 

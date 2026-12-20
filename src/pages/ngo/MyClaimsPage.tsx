@@ -16,10 +16,38 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { formatDateTime } from '../../utils/formatters';
 
 export const MyClaimsPage: React.FC = () => {
-  const { currentUser, donations, markCollected } = useApp();
+  const {
+    currentUser,
+    donations,
+    claimRequests,
+    cancelClaimRequest,
+    acceptDirectOffer,
+    rejectDirectOffer,
+    markPickedUp,
+    submitFeedback,
+  } = useApp();
   const [statusFilter, setStatusFilter] = useState<'All' | 'Claimed' | 'Collected'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
+
+  const myPendingRequests = useMemo(() => {
+    if (!currentUser) return [];
+    return claimRequests.filter(
+      (r) => r.ngoId === currentUser.id && r.status === 'Pending'
+    );
+  }, [claimRequests, currentUser]);
+
+  const directOffers = useMemo(() => {
+    if (!currentUser) return [];
+    return donations.filter(
+      (d) =>
+        d.status === 'Available' &&
+        d.targetNgoId &&
+        (d.targetNgoId === currentUser.id ||
+          d.targetNgoName === currentUser.organizationName)
+    );
+  }, [donations, currentUser]);
 
   const allMyClaims = useMemo(() => {
     if (!currentUser) return [];
@@ -27,15 +55,25 @@ export const MyClaimsPage: React.FC = () => {
   }, [donations, currentUser]);
 
   const counts = useMemo(() => {
-    const claimed = allMyClaims.filter((d) => d.status === 'Claimed').length;
-    const collected = allMyClaims.filter((d) => d.status === 'Collected').length;
+    const claimed = allMyClaims.filter(
+      (d) => d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up'
+    ).length;
+    const collected = allMyClaims.filter(
+      (d) => d.status === 'Collected' || d.status === 'Completed'
+    ).length;
     return { total: allMyClaims.length, claimed, collected };
   }, [allMyClaims]);
 
   const filteredClaims = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allMyClaims
-      .filter((d) => statusFilter === 'All' || d.status === statusFilter)
+      .filter((d) => {
+        if (statusFilter === 'All') return true;
+        if (statusFilter === 'Claimed') {
+          return d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up';
+        }
+        return d.status === 'Collected' || d.status === 'Completed';
+      })
       .filter((d) => {
         if (!q) return true;
         return (
@@ -46,9 +84,9 @@ export const MyClaimsPage: React.FC = () => {
       });
   }, [allMyClaims, statusFilter, searchQuery]);
 
-  const handleMarkCollected = async (id: string) => {
+  const handleMarkPickedUp = async (id: string) => {
     setBusyId(id);
-    await markCollected(id);
+    await markPickedUp(id);
     setBusyId(null);
   };
 
@@ -181,6 +219,91 @@ export const MyClaimsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Direct Donation Offers from Donors */}
+      {directOffers.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
+            Direct Donation Offers ({directOffers.length})
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {directOffers.map((offer) => (
+              <div
+                key={offer.id}
+                className="rounded-xl border border-emerald-200 bg-white p-4 dark:border-emerald-800/50 dark:bg-[#111513]"
+              >
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  Sent Directly to You
+                </span>
+                <h3 className="mt-2 font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  {offer.foodName}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {offer.donorName} • {offer.quantity} {offer.unit}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => acceptDirectOffer(offer.id)}
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-red-600 hover:bg-red-50 dark:text-red-400"
+                    onClick={() => rejectDirectOffer(offer.id)}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Pending Requests awaiting Donor approval */}
+      {myPendingRequests.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
+            Pending Requests ({myPendingRequests.length})
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {myPendingRequests.map((req) => {
+              const target = donations.find((d) => d.id === req.donationId);
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-xl border border-amber-200/90 bg-white p-4 dark:border-amber-800/40 dark:bg-[#111513]"
+                >
+                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                    Awaiting Donor Approval
+                  </span>
+                  <h3 className="mt-2 font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    {target?.foodName ?? 'Food Donation'}
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    {target?.donorName} • {req.requestedQuantity} {target?.unit ?? 'units'}
+                  </p>
+                  <div className="mt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-red-600 hover:bg-red-50 dark:text-red-400"
+                      onClick={() => cancelClaimRequest(req.id)}
+                    >
+                      Cancel Request
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Claims Cards Grid */}
       {filteredClaims.length === 0 ? (
         <EmptyState
@@ -197,27 +320,33 @@ export const MyClaimsPage: React.FC = () => {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filteredClaims.map((item) => {
-            const isClaimed = item.status === 'Claimed';
+            const isReserved = item.status === 'Reserved' || item.status === 'Claimed';
+            const isPickedUp = item.status === 'Picked Up';
+            const isCompleted = item.status === 'Completed' || item.status === 'Collected';
             return (
               <article
                 key={item.id}
                 className="flex flex-col rounded-2xl border border-stone-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-[#111513]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  {isClaimed ? (
+                  {isReserved ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 border border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/50">
                       <AlertTriangle size={11} />
                       By {formatDateTime(item.collectionDeadline)}
                     </span>
+                  ) : isPickedUp ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 border border-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/50">
+                      Picked Up • Awaiting Handover
+                    </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/50">
                       <CheckCircle2 size={11} />
-                      Collected
+                      Completed
                     </span>
                   )}
 
                   <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    {isClaimed ? 'Claimed' : formatDateTime(item.collectedAt)}
+                    {isReserved ? 'Reserved' : isPickedUp ? 'Picked Up' : formatDateTime(item.collectedAt)}
                   </span>
                 </div>
 
@@ -231,7 +360,7 @@ export const MyClaimsPage: React.FC = () => {
                 <div className="mt-4 border-y border-stone-100 py-3.5 dark:border-zinc-800">
                   <p
                     className={`font-[Manrope] text-2xl font-extrabold ${
-                      isClaimed
+                      isReserved
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-zinc-900 dark:text-zinc-100'
                     }`}
@@ -239,8 +368,8 @@ export const MyClaimsPage: React.FC = () => {
                     {item.quantity} {item.unit}
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    {isClaimed
-                      ? `Claimed ${formatDateTime(item.claimedAt)}`
+                    {isReserved
+                      ? `Reserved ${formatDateTime(item.claimedAt)}`
                       : `Deadline was ${formatDateTime(item.collectionDeadline)}`}
                   </p>
                 </div>
@@ -257,21 +386,25 @@ export const MyClaimsPage: React.FC = () => {
                 </div>
 
                 <div className="mt-auto flex items-center gap-2 pt-5">
-                  {isClaimed ? (
+                  {isReserved ? (
                     <Button
                       variant="primary"
                       size="sm"
                       loading={busyId === item.id}
-                      onClick={() => handleMarkCollected(item.id)}
+                      onClick={() => handleMarkPickedUp(item.id)}
                       leftIcon={<Check size={14} />}
                       className="flex-1 bg-[#122D22] hover:bg-[#1B4131]"
                     >
-                      Mark Collected
+                      Mark as Picked Up
                     </Button>
+                  ) : isPickedUp ? (
+                    <span className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-50 px-3 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                      Awaiting Donor Handover
+                    </span>
                   ) : (
                     <span className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-stone-100 px-3 text-xs font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                       <Check size={13} />
-                      Collected
+                      Completed
                     </span>
                   )}
 
@@ -279,11 +412,11 @@ export const MyClaimsPage: React.FC = () => {
                     to={`/ngo/donations/${item.id}`}
                     className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
-                    <span>{isClaimed ? 'View Full Details' : 'Receipt & Details'}</span>
+                    <span>{isReserved ? 'View Full Details' : 'Receipt & Details'}</span>
                     <ArrowUpRight size={13} />
                   </Link>
 
-                  {isClaimed && (
+                  {isReserved && (
                     <Link
                       to="/ngo/map"
                       title="Open on Live Rescue Map"
@@ -293,6 +426,40 @@ export const MyClaimsPage: React.FC = () => {
                     </Link>
                   )}
                 </div>
+
+                {isCompleted && (
+                  <div className="mt-3 border-t border-stone-100 pt-3 dark:border-zinc-800">
+                    {item.ngoFeedback ? (
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        Your feedback: "{item.ngoFeedback}"
+                      </p>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={feedbackDrafts[item.id] ?? ''}
+                          onChange={(e) =>
+                            setFeedbackDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Leave pickup feedback..."
+                          className="flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            submitFeedback(item.id, 'ngo', feedbackDrafts[item.id] ?? '')
+                          }
+                        >
+                          Send
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}

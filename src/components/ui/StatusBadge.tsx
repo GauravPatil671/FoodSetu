@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Clock, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Sparkles, Truck, XCircle } from 'lucide-react';
 import type { DonationStatus } from '../../types';
 
 interface StatusBadgeProps {
@@ -16,6 +16,42 @@ const STATUS_STYLES: Record<
     text: 'text-emerald-800',
     border: 'border-emerald-200',
     icon: <Sparkles size={13} aria-hidden="true" />,
+  },
+  Pending: {
+    bg: 'bg-amber-50',
+    text: 'text-amber-800',
+    border: 'border-amber-200',
+    icon: <Clock size={13} aria-hidden="true" />,
+  },
+  Reserved: {
+    bg: 'bg-emerald-50',
+    text: 'text-emerald-900',
+    border: 'border-emerald-300',
+    icon: <CheckCircle2 size={13} aria-hidden="true" />,
+  },
+  'Picked Up': {
+    bg: 'bg-sky-50',
+    text: 'text-sky-800',
+    border: 'border-sky-200',
+    icon: <Truck size={13} aria-hidden="true" />,
+  },
+  Completed: {
+    bg: 'bg-sky-50',
+    text: 'text-sky-900',
+    border: 'border-sky-300',
+    icon: <CheckCircle2 size={13} aria-hidden="true" />,
+  },
+  Rejected: {
+    bg: 'bg-red-50',
+    text: 'text-red-800',
+    border: 'border-red-200',
+    icon: <XCircle size={13} aria-hidden="true" />,
+  },
+  Expired: {
+    bg: 'bg-zinc-100',
+    text: 'text-zinc-700',
+    border: 'border-zinc-300',
+    icon: <AlertCircle size={13} aria-hidden="true" />,
   },
   Claimed: {
     bg: 'bg-amber-50',

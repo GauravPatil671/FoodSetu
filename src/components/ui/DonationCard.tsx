@@ -10,6 +10,7 @@ interface DonationCardProps {
   actionSlot?: React.ReactNode;
   showDonor?: boolean;
   isRecommended?: boolean;
+  isPendingRequest?: boolean;
   onClaim?: (id: string) => void;
 }
 
@@ -19,6 +20,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
   actionSlot,
   showDonor = true,
   isRecommended = false,
+  isPendingRequest = false,
   onClaim,
 }) => {
   const distanceLabel =
@@ -110,14 +112,24 @@ export const DonationCard: React.FC<DonationCardProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               {onClaim && donation.status === 'Available' && (
-                <button
-                  type="button"
-                  onClick={() => onClaim(donation.id)}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F59E0B] px-3 py-2 text-xs font-bold text-zinc-950 transition-colors hover:bg-[#D97706] cursor-pointer"
-                >
-                  <Package size={14} />
-                  <span>Claim Batch</span>
-                </button>
+                isPendingRequest ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 cursor-not-allowed dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300"
+                  >
+                    <span>Request Pending</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onClaim(donation.id)}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F59E0B] px-3 py-2 text-xs font-bold text-zinc-950 transition-colors hover:bg-[#D97706] cursor-pointer"
+                  >
+                    <Package size={14} />
+                    <span>Claim Batch</span>
+                  </button>
+                )
               )}
               {detailsTo && (
                 <Link

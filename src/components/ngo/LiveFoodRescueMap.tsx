@@ -24,6 +24,7 @@ import {
 import type { FoodCategory, FoodDonation } from '../../types';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
+import { ClaimConfirmModal } from './ClaimConfirmModal';
 import { formatDisplayTime } from '../../utils/formatters';
 
 interface LiveFoodRescueMapProps {
@@ -70,7 +71,8 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   onMapClick,
   mode = 'ngo',
 }) => {
-  const { donations, claimDonation } = useApp();
+  const { donations, requestClaim } = useApp();
+  const [claimTarget, setClaimTarget] = useState<FoodDonation | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<FoodCategory | 'All'>('All');
   const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
@@ -268,7 +270,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   ]);
 
   const handleClaim = (donation: FoodDonation) => {
-    claimDonation(donation.id);
+    setClaimTarget(donation);
   };
 
   return (
@@ -608,6 +610,14 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
           </div>
         </div>
       </div>
+
+      <ClaimConfirmModal
+        donation={claimTarget}
+        onClose={() => setClaimTarget(null)}
+        onSubmit={async (id, qty, note) => {
+          await requestClaim(id, qty, note);
+        }}
+      />
     </div>
   );
 };

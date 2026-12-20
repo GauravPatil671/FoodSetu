@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bell,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -37,6 +38,7 @@ const DONOR_NAV: NavItem[] = [
   { label: 'My Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
   { label: 'Add Donation', to: '/donor/add', icon: <PackagePlus size={18} /> },
   { label: 'Donation History', to: '/donor/history', icon: <History size={18} /> },
+  { label: 'Notifications', to: '/donor/notifications', icon: <Bell size={18} /> },
   { label: 'Profile', to: '/donor/profile', icon: <UserCircle size={18} /> },
 ];
 
@@ -46,11 +48,12 @@ const NGO_NAV: NavItem[] = [
   { label: 'Browse Donations', to: '/ngo/browse', icon: <Search size={18} /> },
   { label: 'My Claims', to: '/ngo/claims', icon: <ClipboardList size={18} /> },
   { label: 'Collection History', to: '/ngo/history', icon: <History size={18} /> },
+  { label: 'Notifications', to: '/ngo/notifications', icon: <Bell size={18} /> },
   { label: 'Profile', to: '/ngo/profile', icon: <UserCircle size={18} /> },
 ];
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }) => {
-  const { currentUser, logout, demoLogin, resetDemoData } = useApp();
+  const { currentUser, donations, claimRequests, notifications, logout, demoLogin, resetDemoData } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -81,6 +84,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
 
   const navItems = requiredRole === 'donor' ? DONOR_NAV : NGO_NAV;
   const roleLabel = requiredRole === 'donor' ? 'Food Donor Portal' : 'NGO Recipient Portal';
+
+  const hasPendingDonorRequests =
+    requiredRole === 'donor' &&
+    Boolean(currentUser) &&
+    claimRequests.some((r) => {
+      if (r.status !== 'Pending') return false;
+      const d = donations.find((item) => item.id === r.donationId);
+      return d?.donorId === currentUser?.id;
+    });
+
+  const unreadNotifCount = notifications.filter(
+    (n) => n.role === requiredRole && !n.read
+  ).length;
 
   const handleLogout = () => {
     setDrawerOpen(false);
@@ -125,6 +141,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
+                  {item.to === '/donor/donations' && hasPendingDonorRequests && (
+                    <span
+                      className="h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#122D22]"
+                      title="Pending claim requests"
+                    />
+                  )}
+                  {item.to.endsWith('/notifications') && unreadNotifCount > 0 && (
+                    <span className="rounded-full bg-red-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                      {unreadNotifCount}
+                    </span>
+                  )}
                 </span>
                 {isActive && (
                   <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">

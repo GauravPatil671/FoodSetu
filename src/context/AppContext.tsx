@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
   AccountType,
+  AppNotification,
+  ClaimRequest,
   FoodCategory,
   FoodDonation,
   ToastNotification,
@@ -46,17 +48,23 @@ interface AddDonationPayload {
   pickupLocation: string;
   collectionDeadline: string;
   imageUrl?: string;
+  targetNgoId?: string;
+  targetNgoName?: string;
 }
 
 interface PersistedState {
   currentUser: UserProfile | null;
   donations: FoodDonation[];
   registeredUsers: UserProfile[];
+  claimRequests?: ClaimRequest[];
+  notifications?: AppNotification[];
 }
 
 interface AppContextValue {
   currentUser: UserProfile | null;
   donations: FoodDonation[];
+  claimRequests: ClaimRequest[];
+  notifications: AppNotification[];
   registeredUsers: UserProfile[];
   toasts: ToastNotification[];
   isLoading: boolean;
@@ -75,6 +83,24 @@ interface AppContextValue {
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   addDonation: (payload: AddDonationPayload) => Promise<FoodDonation>;
   claimDonation: (donationId: string) => Promise<{ ok: boolean; message: string }>;
+  requestClaim: (
+    donationId: string,
+    requestedQuantity: number,
+    note?: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  cancelClaimRequest: (requestId: string) => Promise<void>;
+  acceptClaimRequest: (requestId: string) => Promise<void>;
+  rejectClaimRequest: (requestId: string) => Promise<void>;
+  markPickedUp: (donationId: string) => Promise<void>;
+  confirmHandover: (donationId: string) => Promise<void>;
+  submitFeedback: (
+    donationId: string,
+    role: 'donor' | 'ngo',
+    feedback: string
+  ) => Promise<void>;
+  acceptDirectOffer: (donationId: string) => Promise<void>;
+  rejectDirectOffer: (donationId: string) => Promise<void>;
+  markAllNotificationsRead: (role: AccountType) => void;
   markCollected: (donationId: string) => Promise<void>;
   cancelDonation: (donationId: string) => Promise<void>;
   addToast: (toast: Omit<ToastNotification, 'id'>) => void;
@@ -851,6 +877,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({
       ...prev,
       donations: INITIAL_DONATIONS,
+      claimRequests: [],
     }));
     addToast({
       type: 'info',
@@ -859,11 +886,282 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const requestClaim = async (
+    donationId: string,
+    requestedQuantity: number,
+    note?: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    const ngo = state.currentUser;
+    if (!ngo) return { ok: false, message: 'Please log in as an NGO first.' };
+
+    const target = state.donations.find((d) => d.id === donationId);
+    if (!target || (target.status !== 'Available' && target.status !== 'Pending')) {
+      return { ok: false, message: 'This donation is no longer open for requests.' };
+    }
+
+    const existing = (state.claimRequests ?? []).find(
+      (r) => r.donationId === donationId && r.ngoId === ngo.id && r.status === 'Pending'
+    );
+    if (existing) {
+      addToast({
+        type: 'info',
+        title: 'Request already pending',
+        message: 'You already have a pending claim request for this donation.',
+      });
+      return { ok: false, message: 'Request already pending.' };
+    }
+
+    const newReq: ClaimRequest = {
+      id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      donationId,
+      ngoId: ngo.id,
+      ngoName: ngo.organizationName,
+      ngoPhone: ngo.phone,
+      ngoEmail: ngo.email,
+      ngoLocation: ngo.location,
+      requestedQuantity,
+      note: note?.trim() || undefined,
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+    };
+
+    const pushNotif = (role: AccountType, title: string, message: string): AppNotification => ({
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      role,
+      title,
+      message,
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+
+    setState((prev) => ({
+      ...prev,
+      claimRequests: [newReq, ...(prev.claimRequests ?? [])],
+      notifications: [
+        pushNotif('donor', 'New Claim Request', `${ngo.organizationName} requested ${requestedQuantity} ${target.unit} of ${target.foodName}.`),
+        ...(prev.notifications ?? []),
+      ],
+    }));
+
+    addToast({
+      type: 'success',
+      title: 'Claim request sent',
+      message: `Sent to ${target.donorName} for approval.`,
+    });
+    return { ok: true, message: 'Claim request submitted.' };
+  };
+
+  const cancelClaimRequest = async (requestId: string) => {
+    setState((prev) => ({
+      ...prev,
+      claimRequests: (prev.claimRequests ?? []).map((r) =>
+        r.id === requestId
+          ? { ...r, status: 'Cancelled', updatedAt: new Date().toISOString() }
+          : r
+      ),
+    }));
+    addToast({
+      type: 'info',
+      title: 'Request cancelled',
+      message: 'Your pending claim request has been cancelled.',
+    });
+  };
+
+  const acceptClaimRequest = async (requestId: string) => {
+    const req = (state.claimRequests ?? []).find((r) => r.id === requestId);
+    if (!req) return;
+
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      claimRequests: (prev.claimRequests ?? []).map((r) => {
+        if (r.id === requestId) return { ...r, status: 'Accepted', updatedAt: now };
+        if (r.donationId === req.donationId && r.status === 'Pending') {
+          return { ...r, status: 'Rejected', updatedAt: now };
+        }
+        return r;
+      }),
+      donations: prev.donations.map((d) =>
+        d.id === req.donationId
+          ? {
+              ...d,
+              status: 'Reserved',
+              claimedById: req.ngoId,
+              claimedByOrg: req.ngoName,
+              claimedAt: now,
+            }
+          : d
+      ),
+      notifications: [
+        {
+          id: `notif-${Date.now()}-acc`,
+          role: 'ngo',
+          title: 'Claim Request Accepted',
+          message: `Your request for ${req.requestedQuantity} units was accepted! Food is now Reserved for ${req.ngoName}.`,
+          read: false,
+          createdAt: now,
+        },
+        ...(prev.notifications ?? []),
+      ],
+    }));
+
+    addToast({
+      type: 'success',
+      title: 'Request accepted',
+      message: `Donation reserved for ${req.ngoName}. Other pending requests were declined.`,
+    });
+  };
+
+  const rejectClaimRequest = async (requestId: string) => {
+    setState((prev) => ({
+      ...prev,
+      claimRequests: (prev.claimRequests ?? []).map((r) =>
+        r.id === requestId
+          ? { ...r, status: 'Rejected', updatedAt: new Date().toISOString() }
+          : r
+      ),
+    }));
+    addToast({
+      type: 'info',
+      title: 'Request rejected',
+      message: 'The NGO claim request has been declined.',
+    });
+  };
+
+  const markPickedUp = async (donationId: string) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) =>
+        d.id === donationId ? { ...d, status: 'Picked Up', pickedUpAt: now } : d
+      ),
+    }));
+    addToast({
+      type: 'success',
+      title: 'Marked as Picked Up',
+      message: 'Waiting for donor to confirm handover.',
+    });
+  };
+
+  const confirmHandover = async (donationId: string) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) =>
+        d.id === donationId
+          ? { ...d, status: 'Completed', collectedAt: now, completedAt: now }
+          : d
+      ),
+    }));
+    addToast({
+      type: 'success',
+      title: 'Handover confirmed',
+      message: 'Donation marked as Completed. You can now leave feedback.',
+    });
+  };
+
+  const submitFeedback = async (
+    donationId: string,
+    role: 'donor' | 'ngo',
+    feedback: string
+  ) => {
+    const trimmed = feedback.trim();
+    if (!trimmed) return;
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) =>
+        d.id === donationId
+          ? role === 'donor'
+            ? { ...d, donorFeedback: trimmed }
+            : { ...d, ngoFeedback: trimmed }
+          : d
+      ),
+    }));
+    addToast({
+      type: 'success',
+      title: 'Feedback saved',
+      message: 'Thank you for sharing your pickup feedback.',
+    });
+  };
+
+  const acceptDirectOffer = async (donationId: string) => {
+    const ngo = state.currentUser;
+    if (!ngo) return;
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) =>
+        d.id === donationId
+          ? {
+              ...d,
+              status: 'Reserved',
+              claimedById: ngo.id,
+              claimedByOrg: ngo.organizationName,
+              claimedAt: now,
+            }
+          : d
+      ),
+      notifications: [
+        {
+          id: `notif-${Date.now()}-dir-acc`,
+          role: 'donor',
+          title: 'Direct Offer Accepted',
+          message: `${ngo.organizationName} accepted your direct donation offer.`,
+          read: false,
+          createdAt: now,
+        },
+        ...(prev.notifications ?? []),
+      ],
+    }));
+    addToast({
+      type: 'success',
+      title: 'Donation accepted',
+      message: 'Food is now Reserved for your NGO.',
+    });
+  };
+
+  const rejectDirectOffer = async (donationId: string) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      donations: prev.donations.map((d) =>
+        d.id === donationId ? { ...d, status: 'Rejected' } : d
+      ),
+      notifications: [
+        {
+          id: `notif-${Date.now()}-dir-rej`,
+          role: 'donor',
+          title: 'Direct Offer Declined',
+          message: 'The selected NGO declined your direct donation offer.',
+          read: false,
+          createdAt: now,
+        },
+        ...(prev.notifications ?? []),
+      ],
+    }));
+    addToast({
+      type: 'info',
+      title: 'Offer declined',
+      message: 'You declined the direct donation offer.',
+    });
+  };
+
+  const markAllNotificationsRead = (role: AccountType) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: (prev.notifications ?? []).map((n) =>
+        n.role === role ? { ...n, read: true } : n
+      ),
+    }));
+  };
+
   return (
     <AppContext.Provider
       value={{
         currentUser: state.currentUser,
         donations: state.donations,
+        claimRequests: state.claimRequests ?? [],
+        notifications: state.notifications ?? [],
         registeredUsers: state.registeredUsers,
         toasts,
         isLoading,
@@ -875,6 +1173,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateProfile,
         addDonation,
         claimDonation,
+        requestClaim,
+        cancelClaimRequest,
+        acceptClaimRequest,
+        rejectClaimRequest,
+        markPickedUp,
+        confirmHandover,
+        submitFeedback,
+        acceptDirectOffer,
+        rejectDirectOffer,
+        markAllNotificationsRead,
         markCollected,
         cancelDonation,
         addToast,
