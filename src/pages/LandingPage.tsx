@@ -1,10 +1,7 @@
 import React, { useEffect } from 'react';
 import {
   ArrowRight,
-  Building2,
-  CheckCircle2,
   HeartHandshake,
-  Info,
   Leaf,
   PackagePlus,
   Search,
@@ -12,13 +9,11 @@ import {
   Sparkles,
   Truck,
   Users,
-  Utensils,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { Button } from '../components/ui/Button';
-import { ILLUSTRATIVE_LANDING_STATS } from '../data/mockData';
 import { useApp } from '../context/AppContext';
 
 export const LandingPage: React.FC = () => {
@@ -56,13 +51,6 @@ export const LandingPage: React.FC = () => {
     navigate(role === 'donor' ? '/donor' : '/ngo');
   };
 
-  const statIcons = [
-    <Utensils key="utensils" size={22} />,
-    <Building2 key="building" size={22} />,
-    <Users key="users" size={22} />,
-    <CheckCircle2 key="check" size={22} />,
-  ];
-
   return (
     <div className="min-h-screen bg-[#F8FAF7] text-[#202820]">
       <Navbar />
@@ -78,14 +66,14 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <h1 className="mt-5 font-[Manrope] text-4xl font-extrabold leading-[1.12] tracking-tight text-[#202820] sm:text-5xl lg:text-[3.25rem]">
-                Good Food Deserves a{' '}
-                <span className="text-[#176B45]">Second Chance.</span>
+                <span className="block">A Little Food Can</span>
+                <span className="block text-[#176B45]">Make a Big Difference.</span>
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-[#202820]/75 sm:text-lg">
                 FoodSetu connects restaurants, hotels, catering services, hostels and
                 canteens with nearby NGOs and volunteers who can collect surplus food
-                fast — turning excess edible meals into community nourishment.
+                fast.
               </p>
 
               <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
@@ -165,51 +153,6 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Impact Statistics Section (Explicitly marked illustrative/demo) */}
-        <section aria-labelledby="impact-heading" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4A340]/15 px-3 py-1 text-xs font-semibold text-[#9a570c]">
-                <Info size={13} aria-hidden="true" />
-                Illustrative / Demo Figures
-              </span>
-              <h2
-                id="impact-heading"
-                className="mt-2.5 font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820] sm:text-3xl"
-              >
-                Built for Measurable Community Impact
-              </h2>
-            </div>
-            <p className="max-w-md text-xs leading-relaxed text-[#202820]/65">
-              Note: The metrics below are sample illustrative targets demonstrating how
-              FoodSetu tracks redistribution volume in production.
-            </p>
-          </div>
-
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {ILLUSTRATIVE_LANDING_STATS.map((stat, idx) => (
-              <div
-                key={stat.id}
-                className="rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 transition-all duration-150 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#176B45]/10 text-[#176B45]">
-                    {statIcons[idx]}
-                  </span>
-                  <span className="rounded-full bg-[#F8FAF7] px-2.5 py-0.5 text-[11px] font-medium text-[#202820]/55">
-                    Sample Metric
-                  </span>
-                </div>
-                <p className="mt-4 font-[Manrope] text-3xl font-extrabold tracking-tight text-[#202820]">
-                  {stat.value}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#202820]">{stat.label}</p>
-                <p className="mt-0.5 text-xs text-[#202820]/60">{stat.detail}</p>
-              </div>
-            ))}
           </div>
         </section>
 
