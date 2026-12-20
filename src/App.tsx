@@ -11,10 +11,7 @@ import { AddDonationPage } from './pages/donor/AddDonationPage';
 import { DonationHistoryPage } from './pages/donor/DonationHistoryPage';
 import { NgoOverviewPage } from './pages/ngo/NgoOverviewPage';
 import { BrowseDonationsPage } from './pages/ngo/BrowseDonationsPage';
-<<<<<<< HEAD
 import { LiveRescueMapPage } from './pages/ngo/LiveRescueMapPage';
-=======
->>>>>>> origin/main
 import { DonationDetailsPage } from './pages/ngo/DonationDetailsPage';
 import { MyClaimsPage } from './pages/ngo/MyClaimsPage';
 import { CollectionHistoryPage } from './pages/ngo/CollectionHistoryPage';
@@ -34,10 +31,7 @@ export function App() {
           {/* Donor Dashboard Routes */}
           <Route path="/donor" element={<DashboardLayout requiredRole="donor" />}>
             <Route index element={<DonorOverviewPage />} />
-<<<<<<< HEAD
             <Route path="map" element={<LiveRescueMapPage />} />
-=======
->>>>>>> origin/main
             <Route path="donations" element={<MyDonationsPage />} />
             <Route path="add" element={<AddDonationPage />} />
             <Route path="history" element={<DonationHistoryPage />} />
@@ -48,10 +42,7 @@ export function App() {
           <Route path="/ngo" element={<DashboardLayout requiredRole="ngo" />}>
             <Route index element={<NgoOverviewPage />} />
             <Route path="browse" element={<BrowseDonationsPage />} />
-<<<<<<< HEAD
             <Route path="map" element={<LiveRescueMapPage />} />
-=======
->>>>>>> origin/main
             <Route path="donations/:id" element={<DonationDetailsPage />} />
             <Route path="claims" element={<MyClaimsPage />} />
             <Route path="history" element={<CollectionHistoryPage />} />

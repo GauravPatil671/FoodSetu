@@ -1,44 +1,41 @@
 @import "tailwindcss";
-<<<<<<< HEAD
 @custom-variant dark (&:where(.dark, .dark *));
-=======
->>>>>>> origin/main
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-forest: #176B45;
-  --color-forest-dark: #115234;
-  --color-fresh: #4CAF78;
-  --color-bg-soft: #F8FAF7;
-  --color-charcoal: #202820;
-  --color-warm-orange: #F4A340;
+  --color-forest: #166534;
+  --color-forest-dark: #14532D;
+  --color-fresh: #22C55E;
+  --color-bg-soft: #FAFAF8;
+  --color-charcoal: #18181B;
+  --color-warm-orange: #D97706;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    color: #202820;
-    background-color: #F8FAF7;
-<<<<<<< HEAD
+    color: #18181B;
+    background-color: #FAFAF8;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   html.dark {
-    color: #e8efe9;
-    background-color: #0f1410;
+    color: #F4F4F5;
+    background-color: #090B0A;
     color-scheme: dark;
-=======
->>>>>>> origin/main
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
-    outline: 3px solid #176B45;
+    outline: 2px solid #166534;
     outline-offset: 2px;
   }
 
@@ -50,14 +47,14 @@
   }
 }
 
-/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+/* Native <dialog> modal scroll containment */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background-color: rgb(32 40 32 / 0.55);
-  backdrop-filter: blur(3px);
+  background-color: rgb(9 11 10 / 0.6);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -66,7 +63,7 @@ dialog::backdrop {
 input.field-control:user-invalid,
 select.field-control:user-invalid,
 textarea.field-control:user-invalid {
-  border-color: #d93025;
+  border-color: #dc2626;
 }
 
 /* Accessible visually hidden utility */
@@ -88,29 +85,45 @@ textarea.field-control:user-invalid {
   max-inline-size: 100%;
   container-type: inline-size;
 }
-<<<<<<< HEAD
+
+/* Leaflet map container overrides */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  z-index: 1;
+}
+
+.foodsetu-pin-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+html.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
 
 /* Global dark mode surface & text adaptations */
 html.dark .bg-white {
-  background-color: #161d18;
+  background-color: #111513;
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/90 {
-  background-color: rgb(22 29 24 / 0.92);
+  background-color: rgb(17 21 19 / 0.94);
 }
 
-html.dark .bg-\[\#F8FAF7\] {
-  background-color: #0f1410;
+html.dark .bg-\[\#F8FAF7\],
+html.dark .bg-\[\#FAFAF8\] {
+  background-color: #090B0A;
 }
 
 html.dark .bg-\[\#EEF3EC\],
 html.dark .bg-\[\#EDF3EB\] {
-  background-color: #1b241d;
+  background-color: #151B17;
 }
 
-html.dark .text-\[\#202820\] {
-  color: #e8efe9;
+html.dark .text-\[\#202820\],
+html.dark .text-\[\#18181B\] {
+  color: #F4F4F5;
 }
 
 html.dark .text-\[\#202820\]\/80,
@@ -119,15 +132,16 @@ html.dark .text-\[\#202820\]\/70,
 html.dark .text-\[\#202820\]\/65,
 html.dark .text-\[\#202820\]\/60,
 html.dark .text-\[\#202820\]\/55 {
-  color: rgb(232 239 233 / 0.72);
+  color: rgb(244 244 245 / 0.68);
 }
 
 html.dark .ring-\[\#202820\]\/8,
+html.dark .ring-\[\#202820\]\/7,
 html.dark .ring-\[\#202820\]\/10,
+html.dark .border-\[\#202820\]\/8,
+html.dark .border-\[\#202820\]\/10,
 html.dark .border-\[\#202820\]\/12,
 html.dark .border-\[\#202820\]\/15 {
-  --tw-ring-color: rgb(255 255 255 / 0.12);
-  border-color: rgb(255 255 255 / 0.12);
+  --tw-ring-color: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.1);
 }
-=======
->>>>>>> origin/main

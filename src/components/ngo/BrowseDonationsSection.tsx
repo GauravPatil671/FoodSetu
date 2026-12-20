@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, FilterX, MapPin, Search } from 'lucide-react';
+import { FilterX, Search, Zap, MapPin, Clock } from 'lucide-react';
 import { FOOD_CATEGORIES } from '../../data/mockData';
 import type { FoodDonation } from '../../types';
+import { useApp } from '../../context/AppContext';
 import { DonationCard } from '../ui/DonationCard';
 import { EmptyState } from '../ui/EmptyState';
 import { Button } from '../ui/Button';
@@ -15,27 +16,29 @@ interface BrowseDonationsSectionProps {
 
 export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
   donations,
-  title = 'Available Food Donations',
-  subtitle = 'Discover fresh surplus food from verified donors near your organization.',
   includeAllStatusesToggle = false,
 }) => {
+  const { claimDonation } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [sortBy, setSortBy] = useState<'newest' | 'nearest'>('newest');
+  const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
   const [onlyAvailable, setOnlyAvailable] = useState(true);
 
-  const uniqueLocations = useMemo(() => {
-    const areas = Array.from(new Set(donations.map((d) => d.cityArea).filter(Boolean)));
-    return areas.sort();
+  const summary = useMemo(() => {
+    const available = donations.filter((d) => d.status === 'Available');
+    const totalUnits = available.reduce((acc, d) => acc + d.quantity, 0);
+    return {
+      availableCount: available.length,
+      totalUnits,
+    };
   }, [donations]);
 
   const filteredDonations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = donations.filter((item) => {
       if (onlyAvailable && item.status !== 'Available') return false;
-      if (locationFilter !== 'All' && item.cityArea !== locationFilter) return false;
       if (categoryFilter !== 'All' && item.category !== categoryFilter) return false;
+      if (item.distanceKm > maxDistanceKm) return false;
       if (!q) return true;
       return (
         item.foodName.toLowerCase().includes(q) ||
@@ -45,170 +48,194 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
       );
     });
 
-    return [...list].sort((a, b) => {
-      if (sortBy === 'nearest') {
-        return a.distanceKm - b.distanceKm;
-      }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [donations, searchQuery, locationFilter, categoryFilter, sortBy, onlyAvailable]);
+    return [...list].sort((a, b) => a.distanceKm - b.distanceKm);
+  }, [donations, searchQuery, categoryFilter, maxDistanceKm, onlyAvailable]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
-    locationFilter !== 'All' ||
     categoryFilter !== 'All' ||
+    maxDistanceKm !== 10 ||
     !onlyAvailable;
 
   const resetFilters = () => {
     setSearchQuery('');
-    setLocationFilter('All');
     setCategoryFilter('All');
-    setSortBy('newest');
+    setMaxDistanceKm(10);
     setOnlyAvailable(true);
   };
 
   return (
     <section className="space-y-5">
-      <div className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-[#202820]/8 sm:p-6">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="font-[Manrope] text-xl font-bold text-[#202820]">{title}</h2>
-            <p className="mt-0.5 text-sm text-[#202820]/65">{subtitle}</p>
+      {/* Live Tracker Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-6 text-white shadow-sm">
+        {/* Subtle decorative network lines */}
+        <svg
+          className="pointer-events-none absolute right-0 top-0 h-full w-1/2 opacity-25"
+          viewBox="0 0 400 200"
+          fill="none"
+        >
+          <path d="M40 160 Q 140 80 240 120 T 380 60" stroke="#FBBF24" strokeWidth="2" />
+          <path d="M20 40 Q 160 140 290 50 T 390 140" stroke="#A7F3D0" strokeWidth="1" strokeDasharray="4 4" />
+          <circle cx="240" cy="120" r="5" fill="#FBBF24" />
+          <circle cx="310" cy="85" r="4" fill="#34D399" />
+          <circle cx="150" cy="95" r="3" fill="#FDE68A" />
+        </svg>
+
+        <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-[Manrope] text-2xl font-bold tracking-tight text-white">
+                Bengaluru Surplus Rescue Live Tracker
+              </h2>
+              <p className="mt-1 text-xs text-emerald-100/85">
+                {summary.availableCount} Immediate Pickup Windows Open • {summary.totalUnits} Units Ready Today
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100/80">
+                  <Clock size={12} className="text-amber-300" />
+                  Active Pickups
+                </p>
+                <p className="mt-1 font-[Manrope] text-lg font-bold text-white">
+                  {summary.availableCount} Open Spots
+                </p>
+                <span className="mt-1.5 inline-block rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-zinc-950">
+                  Next in 25 mins
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100/80">
+                  <MapPin size={12} className="text-amber-300" />
+                  Peak Areas
+                </p>
+                <p className="mt-1 text-xs font-semibold leading-snug text-white">
+                  Indiranagar, HSR Layout, Koramangala
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100/80">
+                  <Zap size={12} className="text-amber-300" />
+                  Fast Claim Rate
+                </p>
+                <p className="mt-1 font-[Manrope] text-lg font-bold text-white">
+                  92%
+                </p>
+                <p className="text-[10px] text-emerald-100/75">
+                  Claims fulfilled within 45 mins
+                </p>
+              </div>
+            </div>
           </div>
+
+          <div className="rounded-xl border border-white/15 bg-black/20 p-3.5 backdrop-blur-xs lg:w-64">
+            <p className="text-[11px] font-semibold text-emerald-100">
+              Live Deliveries & Pickups En Route
+            </p>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+              <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-emerald-400 to-amber-400" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Pills + Search + Distance */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCategoryFilter('All')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              categoryFilter === 'All'
+                ? 'bg-[#122D22] text-white'
+                : 'border border-stone-200 bg-white text-zinc-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+            All Surplus
+          </button>
+
+          {FOOD_CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-[#122D22] text-white font-semibold'
+                  : 'border border-stone-200 bg-white text-zinc-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           {includeAllStatusesToggle && (
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#202820]/75 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={onlyAvailable}
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#176B45]"
+                className="rounded accent-[#166534]"
               />
-              <span>Show Available only</span>
+              <span>Available only</span>
             </label>
           )}
-        </div>
 
-        {/* Search & Filters Bar */}
-        <search className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative lg:col-span-5">
-            <label htmlFor="ngo-search" className="visually-hidden">
-              Search food donations
-            </label>
+          <div className="relative flex-1 sm:w-56 sm:flex-initial">
             <Search
-              size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#202820]/45"
-              aria-hidden="true"
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
             />
             <input
-              id="ngo-search"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search food name, donor, or area..."
-              className="min-h-[44px] w-full rounded-xl border border-[#202820]/15 bg-[#F8FAF7] pl-10 pr-4 py-2 text-sm text-[#202820] focus:border-[#176B45] focus:bg-white"
+              className="min-h-[36px] w-full rounded-lg border border-stone-200 bg-white pl-8 pr-3 text-xs text-zinc-800 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
             />
           </div>
 
-          <div className="relative lg:col-span-3">
-            <label htmlFor="ngo-location-filter" className="visually-hidden">
-              Filter by location
-            </label>
-            <MapPin
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#176B45]"
-              aria-hidden="true"
-            />
-            <select
-              id="ngo-location-filter"
-              value={locationFilter}
-              onChange={(e) => setLocationFilter(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[#202820]/15 bg-[#F8FAF7] pl-9 pr-3 py-2 text-sm text-[#202820] focus:border-[#176B45] focus:bg-white"
-            >
-              <option value="All">All Locations</option>
-              {uniqueLocations.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="lg:col-span-2">
-            <label htmlFor="ngo-category-filter" className="visually-hidden">
-              Filter by food category
-            </label>
-            <select
-              id="ngo-category-filter"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[#202820]/15 bg-[#F8FAF7] px-3 py-2 text-sm text-[#202820] focus:border-[#176B45] focus:bg-white"
-            >
-              <option value="All">All Categories</option>
-              {FOOD_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="relative lg:col-span-2">
-            <label htmlFor="ngo-sort" className="visually-hidden">
-              Sort donations
-            </label>
-            <ArrowUpDown
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#202820]/55"
-              aria-hidden="true"
-            />
-            <select
-              id="ngo-sort"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'newest' | 'nearest')}
-              className="min-h-[44px] w-full rounded-xl border border-[#202820]/15 bg-[#F8FAF7] pl-8 pr-3 py-2 text-sm font-medium text-[#202820] focus:border-[#176B45] focus:bg-white"
-            >
-              <option value="newest">Sort: Newest</option>
-              <option value="nearest">Sort: Nearest</option>
-            </select>
-          </div>
-        </search>
-
-        <div className="mt-3 flex items-center justify-between text-xs text-[#202820]/60">
-          <span>
-            Showing <strong>{filteredDonations.length}</strong> donation
-            {filteredDonations.length === 1 ? '' : 's'}
-          </span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 font-semibold text-[#176B45] hover:underline cursor-pointer"
-            >
-              <FilterX size={13} /> Clear filters
-            </button>
-          )}
+          <select
+            aria-label="Filter by maximum distance"
+            value={maxDistanceKm}
+            onChange={(e) => setMaxDistanceKm(Number(e.target.value))}
+            className="min-h-[36px] rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-zinc-700 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+          >
+            <option value={10}>Any distance</option>
+            <option value={2.5}>Within 2.5 km</option>
+            <option value={5}>Within 5 km</option>
+          </select>
         </div>
       </div>
 
+      {/* Results Grid */}
       {filteredDonations.length === 0 ? (
         <EmptyState
           title="No donations match your filters"
-          description="Try broadening your location or category filter to view more surplus food available nearby."
+          description="Try clearing the search query or widening the distance filter."
           action={
             hasActiveFilters ? (
               <Button variant="outline" onClick={resetFilters} leftIcon={<FilterX size={16} />}>
-                Reset All Filters
+                Clear Filters
               </Button>
             ) : undefined
           }
         />
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredDonations.map((item) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredDonations.map((donation, idx) => (
             <DonationCard
-              key={item.id}
-              donation={item}
-              detailsTo={`/ngo/donations/${item.id}`}
+              key={donation.id}
+              donation={donation}
+              detailsTo={`/ngo/donations/${donation.id}`}
+              isRecommended={idx === 0}
+              onClaim={claimDonation}
             />
           ))}
         </div>

@@ -5,7 +5,6 @@ import {
   Leaf,
   PackagePlus,
   Search,
-  ShieldCheck,
   Sparkles,
   Truck,
   Users,
@@ -57,26 +56,25 @@ export const LandingPage: React.FC = () => {
 
       <main>
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-[#202820]/6 bg-gradient-to-b from-white via-[#F8FAF7] to-[#F8FAF7]">
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <section className="relative overflow-hidden border-b border-stone-200/80 bg-white dark:border-zinc-800 dark:bg-[#0D100E]">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#176B45]/10 px-3.5 py-1.5 text-xs font-semibold text-[#176B45]">
-                <Leaf size={14} aria-hidden="true" />
-                <span>Surplus Food Redistribution Network</span>
+              <div className="inline-flex items-center gap-2 rounded-md border border-emerald-800/20 bg-emerald-50/70 px-2.5 py-1 text-xs font-semibold text-[#166534] dark:border-emerald-500/25 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <Leaf size={13} aria-hidden="true" />
+                <span>Bengaluru Surplus Food Network</span>
               </div>
 
-              <h1 className="mt-5 font-[Manrope] text-4xl font-extrabold leading-[1.12] tracking-tight text-[#202820] sm:text-5xl lg:text-[3.25rem]">
-                <span className="block">A Little Food Can</span>
-                <span className="block text-[#176B45]">Make a Big Difference.</span>
+              <h1 className="mt-5 font-[Manrope] text-4xl font-extrabold leading-[1.08] tracking-tight text-zinc-900 sm:text-5xl lg:text-[3.35rem] dark:text-zinc-50">
+                <span className="block">Rescue surplus food</span>
+                <span className="block text-[#166534] dark:text-emerald-400">before it goes to waste.</span>
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-[#202820]/75 sm:text-lg">
-                FoodSetu connects restaurants, hotels, catering services, hostels and
-                canteens with nearby NGOs and volunteers who can collect surplus food
-                fast.
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
+                FoodSetu connects restaurants, hotels, catering services, and
+                canteens directly with verified local NGOs for fast, time-tracked pickup.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
                   size="lg"
                   variant="primary"
@@ -90,65 +88,49 @@ export const LandingPage: React.FC = () => {
                   variant="outline"
                   onClick={handleFindFoodCta}
                   leftIcon={<Search size={18} />}
-                  className="border-[#176B45]/25 text-[#176B45] hover:bg-[#176B45]/6"
                 >
                   Find Food Donations
                 </Button>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#202820]/65">
-                <span className="font-medium">Explore instant demo dashboards:</span>
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-stone-100 pt-5 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <span className="font-medium">Explore live portals:</span>
                 <button
                   type="button"
                   onClick={() => handleQuickDemo('donor')}
-                  className="inline-flex items-center gap-1 font-semibold text-[#176B45] underline-offset-4 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#166534] underline-offset-4 hover:underline cursor-pointer dark:text-emerald-400"
                 >
-                  Try Donor Portal <ArrowRight size={13} />
+                  Donor Dashboard <ArrowRight size={13} />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickDemo('ngo')}
-                  className="inline-flex items-center gap-1 font-semibold text-[#176B45] underline-offset-4 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#166534] underline-offset-4 hover:underline cursor-pointer dark:text-emerald-400"
                 >
-                  Try NGO Portal <ArrowRight size={13} />
+                  NGO Dashboard <ArrowRight size={13} />
                 </button>
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="relative overflow-hidden rounded-3xl bg-white p-3 shadow-xl shadow-[#176B45]/8 ring-1 ring-[#202820]/8">
+              <div className="overflow-hidden rounded-xl border border-stone-200 bg-stone-50 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 <img
                   src="/images/hero-foodsetu.jpg"
                   alt="Restaurant kitchen staff handing over neatly packed surplus meal containers to an NGO volunteer"
-                  className="aspect-[4/3] w-full rounded-2xl object-cover"
+                  className="aspect-[4/3] w-full object-cover"
                 />
-                <div className="mt-3 grid grid-cols-2 gap-3 rounded-2xl bg-[#F8FAF7] p-3.5 sm:grid-cols-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#176B45]/10 text-[#176B45]">
-                      <Sparkles size={16} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#202820]">Fast Listing</p>
-                      <p className="text-[11px] text-[#202820]/60">Under 2 mins</p>
-                    </div>
+                <div className="grid grid-cols-3 divide-x divide-stone-200 border-t border-stone-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-[#111513]">
+                  <div className="p-3.5">
+                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Fast Listing</p>
+                    <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Under 2 mins</p>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4A340]/15 text-[#b76c14]">
-                      <Truck size={16} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#202820]">Local Pickup</p>
-                      <p className="text-[11px] text-[#202820]/60">Verified NGOs</p>
-                    </div>
+                  <div className="p-3.5">
+                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Local Pickup</p>
+                    <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Verified NGOs</p>
                   </div>
-                  <div className="col-span-2 flex items-center gap-2.5 sm:col-span-1">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4CAF78]/15 text-[#176B45]">
-                      <ShieldCheck size={16} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#202820]">Deadline Safe</p>
-                      <p className="text-[11px] text-[#202820]/60">Time-tracked</p>
-                    </div>
+                  <div className="p-3.5">
+                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Deadline Safe</p>
+                    <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Time-tracked</p>
                   </div>
                 </div>
               </div>

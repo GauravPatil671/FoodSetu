@@ -1,25 +1,15 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, ClipboardList, Clock, Search, Sparkles } from 'lucide-react';
-<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom';
-=======
-import { Link } from 'react-router-dom';
->>>>>>> origin/main
 import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { BrowseDonationsSection } from '../../components/ngo/BrowseDonationsSection';
-<<<<<<< HEAD
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 
 export const NgoOverviewPage: React.FC = () => {
   const { currentUser, donations } = useApp();
   const navigate = useNavigate();
-=======
-
-export const NgoOverviewPage: React.FC = () => {
-  const { currentUser, donations } = useApp();
->>>>>>> origin/main
 
   const stats = useMemo(() => {
     const availableNearby = donations.filter((d) => d.status === 'Available').length;
@@ -44,21 +34,20 @@ export const NgoOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-7">
-<<<<<<< HEAD
       {/* Live Food Rescue Map (Top) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-[Manrope] text-lg font-bold text-[#202820]">
+            <h2 className="font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Live Food Rescue Map
             </h2>
-            <p className="text-xs text-[#202820]/65">
-              Click any nearby donor pin to inspect, or click the map to open full view.
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Click any nearby donor pin to inspect and claim available food.
             </p>
           </div>
           <Link
             to="/ngo/map"
-            className="text-xs font-semibold text-[#2E7D32] hover:underline"
+            className="text-xs font-semibold text-[#166534] hover:underline dark:text-emerald-400"
           >
             Open Full Map →
           </Link>
@@ -66,9 +55,7 @@ export const NgoOverviewPage: React.FC = () => {
         <LiveFoodRescueMap compact onMapClick={() => navigate('/ngo/map')} />
       </section>
 
-=======
->>>>>>> origin/main
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-stone-200/90 bg-white p-5 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-[#111513]">
         <div>
           <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
             NGO Overview

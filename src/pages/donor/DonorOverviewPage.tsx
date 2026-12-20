@@ -1,25 +1,15 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, Clock, PackageCheck, PackagePlus, Sparkles } from 'lucide-react';
-<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom';
-=======
-import { Link } from 'react-router-dom';
->>>>>>> origin/main
 import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { DonorDonationsView } from '../../components/donor/DonorDonationsView';
-<<<<<<< HEAD
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 
 export const DonorOverviewPage: React.FC = () => {
   const { currentUser, donations, markCollected, cancelDonation } = useApp();
   const navigate = useNavigate();
-=======
-
-export const DonorOverviewPage: React.FC = () => {
-  const { currentUser, donations, markCollected, cancelDonation } = useApp();
->>>>>>> origin/main
 
   const myDonations = useMemo(() => {
     if (!currentUser) return [];
@@ -38,21 +28,20 @@ export const DonorOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-7">
-<<<<<<< HEAD
       {/* Live Partner NGOs Map (Top) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-[Manrope] text-lg font-bold text-[#202820]">
+            <h2 className="font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Nearby Partner NGOs Map
             </h2>
-            <p className="text-xs text-[#202820]/65">
-              See active NGOs near your kitchen, or click the map to open full view.
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Locate active NGOs near your kitchen or expand for full-screen view.
             </p>
           </div>
           <Link
             to="/donor/map"
-            className="text-xs font-semibold text-[#2E7D32] hover:underline"
+            className="text-xs font-semibold text-[#166534] hover:underline dark:text-emerald-400"
           >
             Open Full Map →
           </Link>
@@ -64,10 +53,8 @@ export const DonorOverviewPage: React.FC = () => {
         />
       </section>
 
-=======
->>>>>>> origin/main
       {/* Header Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-stone-200/90 bg-white p-5 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-[#111513]">
         <div>
           <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
             Donor Overview

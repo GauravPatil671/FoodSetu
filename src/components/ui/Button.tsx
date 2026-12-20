@@ -15,23 +15,23 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#176B45] text-white hover:bg-[#115234] shadow-sm shadow-[#176B45]/15 border border-transparent',
+    'bg-[#166534] text-white hover:bg-[#14532D] border border-transparent shadow-2xs',
   secondary:
-    'bg-[#4CAF78]/15 text-[#176B45] hover:bg-[#4CAF78]/25 border border-[#4CAF78]/30',
+    'bg-emerald-950/6 text-[#166534] hover:bg-emerald-950/10 border border-emerald-800/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
   accent:
-    'bg-[#F4A340] text-[#202820] hover:bg-[#e5922d] shadow-sm border border-transparent font-semibold',
+    'bg-amber-500 text-zinc-950 hover:bg-amber-400 border border-transparent font-semibold',
   outline:
-    'bg-white text-[#202820] hover:bg-[#F8FAF7] border border-[#202820]/15 shadow-xs',
+    'bg-white text-[#18181B] hover:bg-stone-50 border border-stone-200 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800',
   ghost:
-    'bg-transparent text-[#202820]/80 hover:bg-[#176B45]/8 hover:text-[#176B45] border border-transparent',
+    'bg-transparent text-zinc-600 hover:bg-stone-100 hover:text-zinc-900 border border-transparent dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white',
   danger:
-    'bg-red-600 text-white hover:bg-red-700 shadow-xs border border-transparent',
+    'bg-red-600 text-white hover:bg-red-700 border border-transparent',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3.5 py-1.5 text-sm rounded-lg gap-1.5',
-  md: 'min-h-[44px] px-4.5 py-2.5 text-sm rounded-xl gap-2',
-  lg: 'min-h-[48px] px-6 py-3 text-base rounded-xl gap-2.5',
+  sm: 'min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg gap-1.5',
+  md: 'min-h-[40px] px-4 py-2 text-sm font-medium rounded-lg gap-2',
+  lg: 'min-h-[46px] px-5 py-2.5 text-sm font-semibold rounded-lg gap-2',
 };
 
 export const Button: React.FC<ButtonProps> = ({

@@ -1,19 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   Clock,
   ExternalLink,
   Filter,
+  HeartHandshake,
   MapPin,
-  Navigation,
+  Maximize2,
   Package,
   Phone,
   Sparkles,
-  Utensils,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
   Users,
-  HeartHandshake,
+  Utensils,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -33,6 +32,12 @@ interface LiveFoodRescueMapProps {
   mode?: 'ngo' | 'donor';
 }
 
+// Bengaluru hub coordinates (Koramangala / Indiranagar)
+const HUB_COORDS: Record<'ngo' | 'donor', [number, number]> = {
+  ngo: [12.9352, 77.6245], // Asha Kiran Foundation, Koramangala 4th Block
+  donor: [12.9719, 77.6412], // Annapurna Heritage Kitchen, Indiranagar 100ft Rd
+};
+
 function formatDistance(distanceKm: number): string {
   if (distanceKm < 1) {
     return `${Math.round(distanceKm * 1000)} m away`;
@@ -40,23 +45,24 @@ function formatDistance(distanceKm: number): string {
   return `${distanceKm.toFixed(1)} km away`;
 }
 
-// Deterministic polar-to-cartesian placement around the center (50%, 50%)
-function getPinPosition(id: string, distanceKm: number, index: number, zoom: number) {
+// Deterministic realistic lat/lng around the hub based on distanceKm
+function getCoordinates(
+  id: string,
+  distanceKm: number,
+  index: number,
+  hub: [number, number]
+): [number, number] {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
     hash = (hash * 31 + id.charCodeAt(i)) % 360;
   }
-  const angleDeg = (hash + index * 47) % 360;
-  const angleRad = (angleDeg * Math.PI) / 180;
-
-  // Map distanceKm (0.3 - 6 km) to radius percentage (12% - 42%) scaled by zoom
-  const normalizedDist = Math.min(Math.max(distanceKm, 0.3), 6) / 6;
-  const radiusPct = (12 + normalizedDist * 30) * zoom;
-
-  const x = Math.min(92, Math.max(8, 50 + Math.cos(angleRad) * radiusPct));
-  const y = Math.min(90, Math.max(10, 50 + Math.sin(angleRad) * radiusPct));
-
-  return { x, y };
+  const angleRad = (((hash + index * 53) % 360) * Math.PI) / 180;
+  // ~111 km per degree latitude
+  const latOffset = (distanceKm / 111) * Math.sin(angleRad);
+  const lngOffset =
+    (distanceKm / (111 * Math.cos((hub[0] * Math.PI) / 180))) *
+    Math.cos(angleRad);
+  return [hub[0] + latOffset, hub[1] + lngOffset];
 }
 
 export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
@@ -64,12 +70,16 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   onMapClick,
   mode = 'ngo',
 }) => {
-  const { donations, currentUser, claimDonation } = useApp();
+  const { donations, claimDonation } = useApp();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<FoodCategory | 'All'>('All');
   const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
   const [showClaimed, setShowClaimed] = useState<boolean>(false);
-  const [zoom, setZoom] = useState<number>(1);
+
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
 
   const filteredDonations = useMemo(() => {
     return donations
@@ -83,6 +93,12 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
       .sort((a, b) => a.distanceKm - b.distanceKm);
   }, [donations, showClaimed, categoryFilter, maxDistanceKm]);
 
+  const filteredNgos = useMemo(() => {
+    return PARTNER_NGOS.filter((n) => n.distanceKm <= maxDistanceKm).sort(
+      (a, b) => a.distanceKm - b.distanceKm
+    );
+  }, [maxDistanceKm]);
+
   const selectedDonation = useMemo(() => {
     if (!filteredDonations.length) return null;
     return (
@@ -90,16 +106,166 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
     );
   }, [filteredDonations, selectedId]);
 
-  const filteredNgos = useMemo(() => {
-    return PARTNER_NGOS.filter((n) => n.distanceKm <= maxDistanceKm).sort(
-      (a, b) => a.distanceKm - b.distanceKm
-    );
-  }, [maxDistanceKm]);
-
   const selectedNgo: PartnerNgoLocation | null = useMemo(() => {
     if (!filteredNgos.length) return null;
     return filteredNgos.find((n) => n.id === selectedId) ?? filteredNgos[0];
   }, [filteredNgos, selectedId]);
+
+  const hubCoords = HUB_COORDS[mode];
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    if (!mapContainerRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: hubCoords,
+      zoom: 13,
+      zoomControl: true,
+      attributionControl: false,
+    });
+
+    const markersLayer = L.layerGroup().addTo(map);
+    mapInstanceRef.current = map;
+    markersLayerRef.current = markersLayer;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+      tileLayerRef.current = null;
+      markersLayerRef.current = null;
+    };
+  }, []);
+
+  // Update map center when mode changes
+  useEffect(() => {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.setView(hubCoords, 13, { animate: true });
+    }
+  }, [mode, hubCoords]);
+
+  // Update tile layer for light / dark mode
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+
+    const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+    tileLayerRef.current = L.tileLayer(tileUrl, {
+      maxZoom: 19,
+    }).addTo(map);
+  }, []);
+
+  // Render hub + pins whenever data, selection, or mode changes
+  useEffect(() => {
+    const layer = markersLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+
+    // Hub marker
+    const hubLabel = mode === 'donor' ? 'Your Kitchen' : 'Your NGO';
+    const hubIcon = L.divIcon({
+      className: 'foodsetu-pin-wrapper',
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+          <div style="width:16px;height:16px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.5);"></div>
+          <span style="margin-top:3px;white-space:nowrap;border-radius:6px;background:#ffffff;padding:1px 6px;font-size:10px;font-weight:700;color:#1d4ed8;box-shadow:0 1px 4px rgba(0,0,0,0.15);border:1px solid #bfdbfe;">${hubLabel}</span>
+        </div>
+      `,
+      iconSize: [0, 0],
+    });
+    L.marker(hubCoords, { icon: hubIcon, zIndexOffset: 100 }).addTo(layer);
+
+    if (mode === 'ngo') {
+      filteredDonations.forEach((donation, idx) => {
+        const coords = getCoordinates(
+          donation.id,
+          donation.distanceKm,
+          idx,
+          hubCoords
+        );
+        const isSelected = selectedDonation?.id === donation.id;
+        const isRecommended = idx === 0 && donation.status === 'Available';
+        const isAvailable = donation.status === 'Available';
+
+        const bg = isSelected
+          ? '#18181b'
+          : isAvailable
+          ? '#166534'
+          : '#d97706';
+        const border = isRecommended ? '#f59e0b' : '#ffffff';
+
+        const pinIcon = L.divIcon({
+          className: 'foodsetu-pin-wrapper',
+          html: `
+            <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);cursor:pointer;">
+              ${
+                isRecommended
+                  ? `<span style="margin-bottom:2px;border-radius:4px;background:#f59e0b;color:#18181b;padding:1px 5px;font-size:9px;font-weight:800;letter-spacing:0.03em;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.2);">RECOMMENDED</span>`
+                  : ''
+              }
+              <div style="display:flex;align-items:center;gap:4px;border-radius:8px;background:${bg};color:#ffffff;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;border:2px solid ${border};box-shadow:0 3px 10px rgba(0,0,0,0.22);">
+                <span>${donation.quantity} ${donation.unit}</span>
+              </div>
+              <span style="margin-top:2px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px;background:rgba(255,255,255,0.95);color:#18181b;padding:1px 5px;font-size:10px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,0.12);">${donation.donorName}</span>
+            </div>
+          `,
+          iconSize: [0, 0],
+        });
+
+        const marker = L.marker(coords, {
+          icon: pinIcon,
+          zIndexOffset: isSelected ? 500 : isRecommended ? 300 : 200,
+        });
+        marker.on('click', () => setSelectedId(donation.id));
+        marker.addTo(layer);
+      });
+    } else {
+      filteredNgos.forEach((ngo, idx) => {
+        const coords = getCoordinates(ngo.id, ngo.distanceKm, idx, hubCoords);
+        const isSelected = selectedNgo?.id === ngo.id;
+        const isRecommended = idx === 0;
+
+        const bg = isSelected ? '#18181b' : '#166534';
+        const border = isRecommended ? '#f59e0b' : '#ffffff';
+
+        const pinIcon = L.divIcon({
+          className: 'foodsetu-pin-wrapper',
+          html: `
+            <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);cursor:pointer;">
+              ${
+                isRecommended
+                  ? `<span style="margin-bottom:2px;border-radius:4px;background:#f59e0b;color:#18181b;padding:1px 5px;font-size:9px;font-weight:800;letter-spacing:0.03em;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.2);">RECOMMENDED</span>`
+                  : ''
+              }
+              <div style="display:flex;align-items:center;gap:4px;border-radius:8px;background:${bg};color:#ffffff;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;border:2px solid ${border};box-shadow:0 3px 10px rgba(0,0,0,0.22);">
+                <span>${ngo.capacityMeals} meals cap.</span>
+              </div>
+              <span style="margin-top:2px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px;background:rgba(255,255,255,0.95);color:#18181b;padding:1px 5px;font-size:10px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,0.12);">${ngo.name}</span>
+            </div>
+          `,
+          iconSize: [0, 0],
+        });
+
+        const marker = L.marker(coords, {
+          icon: pinIcon,
+          zIndexOffset: isSelected ? 500 : isRecommended ? 300 : 200,
+        });
+        marker.on('click', () => setSelectedId(ngo.id));
+        marker.addTo(layer);
+      });
+    }
+  }, [
+    mode,
+    hubCoords,
+    filteredDonations,
+    filteredNgos,
+    selectedDonation,
+    selectedNgo,
+  ]);
 
   const handleClaim = (donation: FoodDonation) => {
     claimDonation(donation.id);
@@ -108,41 +274,39 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   return (
     <div className="space-y-4">
       {/* Filter & Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-[#202820]/8">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/90 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111513]">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+          <div className="flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/50">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
             Live Rescue Map
           </div>
 
           {mode === 'ngo' && (
-            <>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#202820]/70">
-                <Filter size={14} />
-                <select
-                  aria-label="Filter by food category"
-                  value={categoryFilter}
-                  onChange={(e) =>
-                    setCategoryFilter(e.target.value as FoodCategory | 'All')
-                  }
-                  className="rounded-lg border border-[#202820]/15 bg-[#F8FAF7] px-2.5 py-1.5 text-xs font-medium text-[#202820] focus:border-[#2E7D32] focus:outline-none"
-                >
-                  <option value="All">All Categories</option>
-                  {FOOD_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <Filter size={13} />
+              <select
+                aria-label="Filter by food category"
+                value={categoryFilter}
+                onChange={(e) =>
+                  setCategoryFilter(e.target.value as FoodCategory | 'All')
+                }
+                className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <option value="All">All Categories</option>
+                {FOOD_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
 
           <select
             aria-label="Filter by maximum distance"
             value={maxDistanceKm}
             onChange={(e) => setMaxDistanceKm(Number(e.target.value))}
-            className="rounded-lg border border-[#202820]/15 bg-[#F8FAF7] px-2.5 py-1.5 text-xs font-medium text-[#202820] focus:border-[#2E7D32] focus:outline-none"
+            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
           >
             <option value={10}>Any distance</option>
             <option value={1}>Within 1 km</option>
@@ -151,328 +315,54 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
           </select>
 
           {mode === 'ngo' && (
-            <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#202820]/12 bg-[#F8FAF7] px-2.5 py-1.5 text-xs font-medium text-[#202820]/80">
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={showClaimed}
                 onChange={(e) => setShowClaimed(e.target.checked)}
-                className="rounded accent-[#2E7D32]"
+                className="rounded accent-[#166534]"
               />
               Show claimed
             </label>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {onMapClick && (
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(1.35, Number((z + 0.15).toFixed(2))))}
-            className="rounded-lg border border-[#202820]/12 bg-white p-1.5 text-[#202820]/70 hover:bg-[#F8FAF7]"
-            title="Zoom in"
+            onClick={onMapClick}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-stone-100 cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
-            <ZoomIn size={16} />
+            <Maximize2 size={13} />
+            <span>Expand Map</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-            className="rounded-lg border border-[#202820]/12 bg-white p-1.5 text-[#202820]/70 hover:bg-[#F8FAF7]"
-            title="Zoom out"
-          >
-            <ZoomOut size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom(1)}
-            className="rounded-lg border border-[#202820]/12 bg-white p-1.5 text-[#202820]/70 hover:bg-[#F8FAF7]"
-            title="Reset zoom"
-          >
-            <RotateCcw size={16} />
-          </button>
-        </div>
+        )}
       </div>
 
       {/* Map + Details Grid */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Interactive Map Canvas */}
+        {/* Real Interactive Leaflet Map */}
         <div
-          onClick={onMapClick}
-          role={onMapClick ? 'button' : undefined}
-          tabIndex={onMapClick ? 0 : undefined}
-          onKeyDown={
-            onMapClick
-              ? (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onMapClick();
-                  }
-                }
-              : undefined
-          }
-          className={`relative overflow-hidden rounded-2xl bg-[#EEF3EC] shadow-xs ring-1 ring-[#202820]/10 lg:col-span-7 ${
+          className={`relative overflow-hidden rounded-xl border border-stone-200/90 bg-stone-100 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900 ${
             compact ? 'h-[400px]' : 'h-[500px]'
-          } ${onMapClick ? 'cursor-pointer transition-shadow hover:ring-2 hover:ring-[#2E7D32]/50' : ''}`}
+          }`}
         >
-          {/* Realistic City Street Map SVG */}
-          <svg
-            className="h-full w-full select-none"
-            viewBox="0 0 800 500"
-            preserveAspectRatio="xMidYMid slice"
-          >
-            {/* Base Land */}
-            <rect width="800" height="500" fill="#E5E9E2" />
-
-            {/* City Blocks */}
-            <g fill="#EFEFEA" stroke="#DCE1D8" strokeWidth="1">
-              <rect x="20" y="20" width="130" height="90" rx="6" />
-              <rect x="175" y="25" width="190" height="85" rx="6" />
-              <rect x="420" y="20" width="165" height="95" rx="6" />
-              <rect x="615" y="25" width="165" height="100" rx="6" />
-              <rect x="25" y="140" width="125" height="110" rx="6" />
-              <rect x="175" y="145" width="195" height="95" rx="6" />
-              <rect x="425" y="145" width="160" height="100" rx="6" />
-              <rect x="615" y="150" width="165" height="105" rx="6" />
-              <rect x="20" y="275" width="135" height="100" rx="6" />
-              <rect x="180" y="275" width="190" height="105" rx="6" />
-              <rect x="420" y="275" width="165" height="110" rx="6" />
-              <rect x="615" y="280" width="165" height="100" rx="6" />
-              <rect x="25" y="405" width="135" height="75" rx="6" />
-              <rect x="185" y="405" width="185" height="75" rx="6" />
-              <rect x="425" y="410" width="160" height="70" rx="6" />
-              <rect x="615" y="405" width="165" height="75" rx="6" />
-            </g>
-
-            {/* Parks & Green Spaces */}
-            <g fill="#CBE4C4" stroke="#B4D4AC" strokeWidth="1">
-              <path d="M 90 155 Q 155 135 190 175 Q 200 220 140 230 Q 85 220 90 155 Z" />
-              <path d="M 590 305 Q 680 290 715 340 Q 705 395 620 390 Q 570 365 590 305 Z" />
-              <rect x="515" y="45" width="95" height="55" rx="14" />
-            </g>
-
-            {/* Water / Lake */}
-            <path
-              d="M 625 65 Q 690 45 735 80 Q 765 115 720 140 Q 655 150 620 115 Q 605 85 625 65 Z"
-              fill="#BBDDF2"
-              stroke="#9BC6E3"
-              strokeWidth="1.5"
-            />
-
-            {/* Secondary Streets */}
-            <g stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.85">
-              <line x1="0" y1="70" x2="800" y2="75" />
-              <line x1="0" y1="195" x2="800" y2="205" />
-              <line x1="0" y1="335" x2="800" y2="330" />
-              <line x1="90" y1="0" x2="95" y2="500" />
-              <line x1="285" y1="0" x2="280" y2="500" />
-              <line x1="505" y1="0" x2="510" y2="500" />
-              <line x1="700" y1="0" x2="695" y2="500" />
-            </g>
-
-            {/* Major Arterial Roads (Casing + Fill) */}
-            <g strokeLinecap="round" fill="none">
-              <path d="M 0 128 Q 380 115 800 138" stroke="#D2C8A8" strokeWidth="11" />
-              <path d="M 0 128 Q 380 115 800 138" stroke="#F8E7B5" strokeWidth="7" />
-
-              <path d="M 0 262 Q 400 248 800 265" stroke="#D4D8D1" strokeWidth="10" />
-              <path d="M 0 262 Q 400 248 800 265" stroke="#FFFFFF" strokeWidth="6.5" />
-
-              <path d="M 0 395 Q 410 408 800 392" stroke="#D4D8D1" strokeWidth="9" />
-              <path d="M 0 395 Q 410 408 800 392" stroke="#FFFFFF" strokeWidth="6" />
-
-              <path d="M 165 0 Q 172 250 158 500" stroke="#D4D8D1" strokeWidth="10" />
-              <path d="M 165 0 Q 172 250 158 500" stroke="#FFFFFF" strokeWidth="6.5" />
-
-              <path d="M 398 0 Q 412 250 402 500" stroke="#D2C8A8" strokeWidth="11" />
-              <path d="M 398 0 Q 412 250 402 500" stroke="#F8E7B5" strokeWidth="7" />
-
-              <path d="M 602 0 Q 595 250 606 500" stroke="#D4D8D1" strokeWidth="10" />
-              <path d="M 602 0 Q 595 250 606 500" stroke="#FFFFFF" strokeWidth="6.5" />
-            </g>
-
-            {/* Neighborhood Labels */}
-            <g
-              fill="#6C756B"
-              fontSize="11"
-              fontWeight="600"
-              fontFamily="Inter, system-ui, sans-serif"
-              letterSpacing="0.06em"
-              opacity="0.85"
-            >
-              <text x="54" y="45">INDIRANAGAR</text>
-              <text x="455" y="45">DOMLUR</text>
-              <text x="645" y="102" fill="#467291">HALASURU LAKE</text>
-              <text x="205" y="295">KORAMANGALA</text>
-              <text x="465" y="445">HSR LAYOUT</text>
-            </g>
-
-            {/* Distance Rings around Hub */}
-            <circle
-              cx="400"
-              cy="250"
-              r={85 * zoom}
-              fill="none"
-              stroke="#2E7D32"
-              strokeWidth="1.25"
-              strokeDasharray="5 5"
-              opacity="0.35"
-            />
-            <circle
-              cx="400"
-              cy="250"
-              r={175 * zoom}
-              fill="none"
-              stroke="#2E7D32"
-              strokeWidth="1.25"
-              strokeDasharray="5 5"
-              opacity="0.22"
-            />
-          </svg>
-
-          {/* Center Hub Marker */}
-          <div
-            className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-            title={
-              currentUser?.organizationName ||
-              (mode === 'donor' ? 'Your Kitchen' : 'Your NGO Location')
-            }
-          >
-            <div className="relative flex flex-col items-center">
-              <span className="absolute -inset-2 animate-ping rounded-full bg-blue-500/30" />
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white shadow-md ring-4 ring-white">
-                <Navigation size={16} />
-              </div>
-              <span className="mt-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-blue-700 shadow-xs ring-1 ring-blue-200">
-                {mode === 'donor' ? 'Your Kitchen' : 'Your NGO'}
-              </span>
-            </div>
-          </div>
-
-          {/* Pins: Donors (NGO mode) or NGOs (Donor mode) */}
-          {mode === 'ngo'
-            ? filteredDonations.map((donation, idx) => {
-                const { x, y } = getPinPosition(
-                  donation.id,
-                  donation.distanceKm,
-                  idx,
-                  zoom
-                );
-                const isSelected = selectedDonation?.id === donation.id;
-                const isAvailable = donation.status === 'Available';
-                const isRecommended = idx === 0 && isAvailable;
-
-                return (
-                  <button
-                    key={donation.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(donation.id);
-                    }}
-                    style={{ left: `${x}%`, top: `${y}%` }}
-                    className={`group absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
-                      isSelected ? 'z-30 scale-110' : 'hover:z-30 hover:scale-105'
-                    }`}
-                  >
-                    <div className="relative flex flex-col items-center">
-                      {isRecommended && (
-                        <span className="mb-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[#202820] shadow-xs">
-                          ★ Recommended
-                        </span>
-                      )}
-                      <div
-                        className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-md ring-2 transition-colors ${
-                          isSelected
-                            ? 'bg-[#202820] text-white ring-amber-300'
-                            : isRecommended
-                            ? 'bg-[#2E7D32] text-white ring-amber-300'
-                            : isAvailable
-                            ? 'bg-[#2E7D32] text-white ring-white'
-                            : 'bg-amber-500 text-white ring-white'
-                        }`}
-                      >
-                        <Utensils size={12} />
-                        <span>
-                          {donation.quantity} {donation.unit}
-                        </span>
-                      </div>
-                      <div
-                        className={`mt-0.5 max-w-[140px] truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold shadow-xs ${
-                          isSelected
-                            ? 'bg-[#202820] text-white'
-                            : 'bg-white/95 text-[#202820]'
-                        }`}
-                      >
-                        {donation.donorName} · {formatDistance(donation.distanceKm)}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            : filteredNgos.map((ngo, idx) => {
-                const { x, y } = getPinPosition(ngo.id, ngo.distanceKm, idx, zoom);
-                const isSelected = selectedNgo?.id === ngo.id;
-                const isRecommended = idx === 0;
-
-                return (
-                  <button
-                    key={ngo.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(ngo.id);
-                    }}
-                    style={{ left: `${x}%`, top: `${y}%` }}
-                    className={`group absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
-                      isSelected ? 'z-30 scale-110' : 'hover:z-30 hover:scale-105'
-                    }`}
-                  >
-                    <div className="relative flex flex-col items-center">
-                      {isRecommended && (
-                        <span className="mb-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[#202820] shadow-xs">
-                          ★ Recommended
-                        </span>
-                      )}
-                      <div
-                        className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-md ring-2 transition-colors ${
-                          isSelected
-                            ? 'bg-[#202820] text-white ring-amber-300'
-                            : isRecommended
-                            ? 'bg-[#2E7D32] text-white ring-amber-300'
-                            : 'bg-[#2E7D32] text-white ring-white'
-                        }`}
-                      >
-                        <HeartHandshake size={12} />
-                        <span>{ngo.capacityMeals} meals cap.</span>
-                      </div>
-                      <div
-                        className={`mt-0.5 max-w-[140px] truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold shadow-xs ${
-                          isSelected
-                            ? 'bg-[#202820] text-white'
-                            : 'bg-white/95 text-[#202820]'
-                        }`}
-                      >
-                        {ngo.name} · {formatDistance(ngo.distanceKm)}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+          <div ref={mapContainerRef} className="h-full w-full" />
 
           {/* Map Legend */}
-          <div className="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-[#202820] shadow-xs backdrop-blur-xs ring-1 ring-[#202820]/10">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-lg border border-stone-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-zinc-800 shadow-xs backdrop-blur-xs dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-200">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
               {mode === 'donor' ? 'Your Kitchen' : 'Your NGO'}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#2E7D32]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#166534]" />
               {mode === 'donor' ? 'Partner NGO' : 'Available'}
             </span>
-            {mode === 'ngo' && showClaimed && (
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                Claimed
-              </span>
-            )}
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              Recommended
+            </span>
           </div>
         </div>
 
@@ -480,49 +370,54 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
         <div className="flex flex-col gap-4 lg:col-span-5">
           {mode === 'donor' ? (
             selectedNgo ? (
-              <div className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-[#202820]/10">
+              <div className="rounded-xl border border-stone-200/90 bg-white p-5 dark:border-zinc-800 dark:bg-[#111513]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/50">
                         Active Partner
                       </span>
-                      <span className="rounded-full bg-[#F8FAF7] px-2.5 py-0.5 text-xs font-semibold text-[#2E7D32] ring-1 ring-[#2E7D32]/20">
+                      {filteredNgos[0]?.id === selectedNgo.id && (
+                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                          Recommended
+                        </span>
+                      )}
+                      <span className="text-xs font-semibold text-[#166534] dark:text-emerald-400">
                         {formatDistance(selectedNgo.distanceKm)}
                       </span>
                     </div>
-                    <h3 className="mt-2 font-[Manrope] text-lg font-bold text-[#202820]">
+                    <h3 className="mt-2 font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
                       {selectedNgo.name}
                     </h3>
-                    <p className="text-xs font-medium text-[#202820]/65">
+                    <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                       {selectedNgo.organizationType}
                     </p>
                   </div>
                 </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#202820]/75">
+                <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                   Focus: {selectedNgo.focusArea}
                 </p>
 
-                <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[#F8FAF7] p-3 text-xs text-[#202820]/80">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-lg border border-stone-100 bg-stone-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
                   <div className="flex items-center gap-1.5">
-                    <Utensils size={14} className="text-[#2E7D32]" />
+                    <Utensils size={14} className="text-[#166534] dark:text-emerald-400" />
                     <span>
                       Cap: <strong>{selectedNgo.capacityMeals} meals</strong>
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Users size={14} className="text-[#2E7D32]" />
+                    <Users size={14} className="text-[#166534] dark:text-emerald-400" />
                     <span>
                       <strong>{selectedNgo.activeVolunteers}</strong> volunteers
                     </span>
                   </div>
                   <div className="col-span-2 flex items-start gap-1.5">
-                    <MapPin size={14} className="mt-0.5 shrink-0 text-[#2E7D32]" />
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
                     <span>{selectedNgo.address}</span>
                   </div>
                   <div className="col-span-2 flex items-center gap-1.5">
-                    <Phone size={14} className="text-[#2E7D32]" />
+                    <Phone size={14} className="text-[#166534] dark:text-emerald-400" />
                     <span>{selectedNgo.phone}</span>
                   </div>
                 </div>
@@ -540,36 +435,42 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-2xl bg-white p-6 text-center text-sm text-[#202820]/60 ring-1 ring-[#202820]/8">
+              <div className="flex h-full items-center justify-center rounded-xl border border-stone-200/90 bg-white p-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-[#111513] dark:text-zinc-400">
                 No partner NGOs within this distance. Try increasing the distance filter.
               </div>
             )
           ) : selectedDonation ? (
-            <div className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-[#202820]/10">
+            <div className="rounded-xl border border-stone-200/90 bg-white p-5 dark:border-zinc-800 dark:bg-[#111513]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={selectedDonation.status} />
-                    <span className="rounded-full bg-[#F8FAF7] px-2.5 py-0.5 text-xs font-semibold text-[#2E7D32] ring-1 ring-[#2E7D32]/20">
+                    {filteredDonations[0]?.id === selectedDonation.id &&
+                      selectedDonation.status === 'Available' && (
+                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                          Recommended
+                        </span>
+                      )}
+                    <span className="text-xs font-semibold text-[#166534] dark:text-emerald-400">
                       {formatDistance(selectedDonation.distanceKm)}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-[Manrope] text-lg font-bold text-[#202820]">
+                  <h3 className="mt-2 font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
                     {selectedDonation.foodName}
                   </h3>
-                  <p className="text-xs font-medium text-[#202820]/65">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                     {selectedDonation.donorName} ({selectedDonation.donorOrgType})
                   </p>
                 </div>
               </div>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#202820]/75">
+              <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {selectedDonation.description}
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[#F8FAF7] p-3 text-xs text-[#202820]/80">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-lg border border-stone-100 bg-stone-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
                 <div className="flex items-center gap-1.5">
-                  <Package size={14} className="text-[#2E7D32]" />
+                  <Package size={14} className="text-[#166534] dark:text-emerald-400" />
                   <span>
                     <strong>
                       {selectedDonation.quantity} {selectedDonation.unit}
@@ -577,17 +478,17 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Clock size={14} className="text-[#2E7D32]" />
+                  <Clock size={14} className="text-[#166534] dark:text-emerald-400" />
                   <span>
                     By {formatDisplayTime(selectedDonation.collectionDeadline)}
                   </span>
                 </div>
                 <div className="col-span-2 flex items-start gap-1.5">
-                  <MapPin size={14} className="mt-0.5 shrink-0 text-[#2E7D32]" />
+                  <MapPin size={14} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
                   <span>{selectedDonation.pickupLocation}</span>
                 </div>
                 <div className="col-span-2 flex items-center gap-1.5">
-                  <Phone size={14} className="text-[#2E7D32]" />
+                  <Phone size={14} className="text-[#166534] dark:text-emerald-400" />
                   <span>{selectedDonation.donorPhone}</span>
                 </div>
               </div>
@@ -618,75 +519,91 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex h-full items-center justify-center rounded-2xl bg-white p-6 text-center text-sm text-[#202820]/60 ring-1 ring-[#202820]/8">
+            <div className="flex h-full items-center justify-center rounded-xl border border-stone-200/90 bg-white p-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-[#111513] dark:text-zinc-400">
               No donations match your current map filters. Try increasing the
               distance or clearing the category filter.
             </div>
           )}
 
           {/* Quick Nearby List */}
-          <div className="rounded-2xl bg-white p-4 shadow-xs ring-1 ring-[#202820]/8">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#202820]/55">
+          <div className="rounded-xl border border-stone-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-[#111513]">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               {mode === 'donor'
                 ? `Nearby Partner NGOs (${filteredNgos.length})`
                 : `Nearby Donors (${filteredDonations.length})`}
             </h4>
-            <div className="mt-2.5 max-h-[190px] space-y-2 overflow-y-auto pr-1">
+            <div className="mt-2.5 max-h-[185px] space-y-1.5 overflow-y-auto pr-1">
               {mode === 'donor'
-                ? filteredNgos.map((n) => {
+                ? filteredNgos.map((n, idx) => {
                     const isSelected = selectedNgo?.id === n.id;
+                    const isRecommended = idx === 0;
                     return (
                       <button
                         key={n.id}
                         type="button"
                         onClick={() => setSelectedId(n.id)}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors ${
+                        className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
                           isSelected
-                            ? 'bg-[#2E7D32]/10 ring-1 ring-[#2E7D32]/30'
-                            : 'bg-[#F8FAF7] hover:bg-[#EDF3EB]'
+                            ? 'border-[#166534]/40 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-950/40'
+                            : 'border-transparent bg-stone-50 hover:bg-stone-100 dark:bg-zinc-900/60 dark:hover:bg-zinc-800'
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#202820]">
-                            {n.name}
-                          </p>
-                          <p className="truncate text-xs text-[#202820]/65">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                              {n.name}
+                            </p>
+                            {isRecommended && (
+                              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                                Recommended
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                             {n.capacityMeals} meals cap. · {n.activeVolunteers} volunteers
                           </p>
                         </div>
-                        <span className="ml-2 shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[#2E7D32] ring-1 ring-[#202820]/10">
+                        <span className="ml-2 shrink-0 text-xs font-semibold text-[#166534] dark:text-emerald-400">
                           {formatDistance(n.distanceKm)}
                         </span>
                       </button>
                     );
                   })
-                : filteredDonations.map((d) => {
-                const isSelected = selectedDonation?.id === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setSelectedId(d.id)}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors ${
-                      isSelected
-                        ? 'bg-[#2E7D32]/10 ring-1 ring-[#2E7D32]/30'
-                        : 'bg-[#F8FAF7] hover:bg-[#EDF3EB]'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#202820]">
-                        {d.donorName}
-                      </p>
-                      <p className="truncate text-xs text-[#202820]/65">
-                        {d.quantity} {d.unit} · {d.foodName}
-                      </p>
-                    </div>
-                    <span className="ml-2 shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[#2E7D32] ring-1 ring-[#202820]/10">
-                      {formatDistance(d.distanceKm)}
-                    </span>
-                  </button>
-                );
-              })}
+                : filteredDonations.map((d, idx) => {
+                    const isSelected = selectedDonation?.id === d.id;
+                    const isRecommended = idx === 0 && d.status === 'Available';
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setSelectedId(d.id)}
+                        className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                          isSelected
+                            ? 'border-[#166534]/40 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-950/40'
+                            : 'border-transparent bg-stone-50 hover:bg-stone-100 dark:bg-zinc-900/60 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                              {d.donorName}
+                            </p>
+                            {isRecommended && (
+                              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                                Recommended
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                            {d.quantity} {d.unit} · {d.foodName}
+                          </p>
+                        </div>
+                        <span className="ml-2 shrink-0 text-xs font-semibold text-[#166534] dark:text-emerald-400">
+                          {formatDistance(d.distanceKm)}
+                        </span>
+                      </button>
+                    );
+                  })}
             </div>
           </div>
         </div>

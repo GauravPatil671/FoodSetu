@@ -1,14 +1,35 @@
 import React, { useMemo } from 'react';
-import { MapPin, Search, Sparkles, Utensils } from 'lucide-react';
+import { MapPin, Search, Sparkles, Users, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { PARTNER_NGOS } from '../../data/mockData';
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 import { Button } from '../../components/ui/Button';
 
 export const LiveRescueMapPage: React.FC = () => {
-  const { donations } = useApp();
+  const { donations, currentUser } = useApp();
+  const isDonor = currentUser?.accountType === 'donor';
 
   const summary = useMemo(() => {
+    if (isDonor) {
+      const totalCapacity = PARTNER_NGOS.reduce((acc, n) => acc + n.capacityMeals, 0);
+      const nearest = PARTNER_NGOS.length
+        ? Math.min(...PARTNER_NGOS.map((n) => n.distanceKm))
+        : null;
+      return {
+        primaryCount: PARTNER_NGOS.length,
+        primaryLabel: 'partner NGOs',
+        secondaryCount: totalCapacity,
+        secondaryLabel: 'meals capacity',
+        nearestLabel:
+          nearest === null
+            ? '—'
+            : nearest < 1
+            ? `${Math.round(nearest * 1000)} m`
+            : `${nearest.toFixed(1)} km`,
+      };
+    }
+
     const available = donations.filter((d) => d.status === 'Available');
     const totalUnits = available.reduce((acc, d) => acc + d.quantity, 0);
     const nearest = available.length
@@ -16,8 +37,10 @@ export const LiveRescueMapPage: React.FC = () => {
       : null;
 
     return {
-      availableCount: available.length,
-      totalUnits,
+      primaryCount: available.length,
+      primaryLabel: 'active donors',
+      secondaryCount: totalUnits,
+      secondaryLabel: 'units',
       nearestLabel:
         nearest === null
           ? '—'
@@ -25,48 +48,53 @@ export const LiveRescueMapPage: React.FC = () => {
           ? `${Math.round(nearest * 1000)} m`
           : `${nearest.toFixed(1)} km`,
     };
-  }, [donations]);
+  }, [donations, isDonor]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-stone-200/90 bg-white p-5 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-[#111513]">
         <div>
           <div className="flex items-center gap-2">
-            <MapPin size={20} className="text-[#2E7D32]" />
-            <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
-              Live Food Rescue Map
+            <MapPin size={19} className="text-[#166534] dark:text-emerald-400" />
+            <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              {isDonor ? 'Nearby Partner NGOs Map' : 'Live Food Rescue Map'}
             </h1>
           </div>
-          <p className="mt-1 text-sm text-[#202820]/65">
-            Explore nearby restaurants, hotels, and canteens with surplus food
-            ready for immediate pickup.
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {isDonor
+              ? 'Locate active NGOs near your kitchen ready to collect surplus food.'
+              : 'Explore nearby restaurants, hotels, and canteens with surplus food ready for immediate pickup.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-3 rounded-xl bg-[#F8FAF7] px-3.5 py-2 text-xs font-medium text-[#202820]/80 ring-1 ring-[#202820]/8">
+          <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
             <span className="flex items-center gap-1">
-              <Sparkles size={14} className="text-[#2E7D32]" />
-              <strong>{summary.availableCount}</strong> active donors
+              {isDonor ? (
+                <Users size={14} className="text-[#166534] dark:text-emerald-400" />
+              ) : (
+                <Sparkles size={14} className="text-[#166534] dark:text-emerald-400" />
+              )}
+              <strong>{summary.primaryCount}</strong> {summary.primaryLabel}
             </span>
-            <span className="text-[#202820]/25">|</span>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
             <span className="flex items-center gap-1">
-              <Utensils size={14} className="text-[#2E7D32]" />
-              <strong>{summary.totalUnits}</strong> units
+              <Utensils size={14} className="text-[#166534] dark:text-emerald-400" />
+              <strong>{summary.secondaryCount}</strong> {summary.secondaryLabel}
             </span>
-            <span className="text-[#202820]/25">|</span>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
             <span>
               Nearest: <strong>{summary.nearestLabel}</strong>
             </span>
           </div>
-          <Link to="/ngo/browse">
-            <Button variant="outline" leftIcon={<Search size={16} />}>
-              List View
+          <Link to={isDonor ? '/donor/donations' : '/ngo/browse'}>
+            <Button variant="outline" leftIcon={<Search size={15} />}>
+              {isDonor ? 'My Donations' : 'List View'}
             </Button>
           </Link>
         </div>
       </div>
 
-      <LiveFoodRescueMap />
+      <LiveFoodRescueMap mode={isDonor ? 'donor' : 'ngo'} />
     </div>
   );
 };

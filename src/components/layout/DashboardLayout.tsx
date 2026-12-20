@@ -4,10 +4,7 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-<<<<<<< HEAD
   MapPin,
-=======
->>>>>>> origin/main
   Menu,
   PackagePlus,
   Search,
@@ -20,10 +17,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import type { AccountType } from '../../types';
 import { Logo } from '../ui/Logo';
-<<<<<<< HEAD
 import { ThemeToggle } from '../ui/ThemeToggle';
-=======
->>>>>>> origin/main
 import { getInitials } from '../../utils/formatters';
 
 interface DashboardLayoutProps {
@@ -39,10 +33,7 @@ interface NavItem {
 
 const DONOR_NAV: NavItem[] = [
   { label: 'Overview', to: '/donor', icon: <LayoutDashboard size={18} />, end: true },
-<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/donor/map', icon: <MapPin size={18} /> },
-=======
->>>>>>> origin/main
   { label: 'My Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
   { label: 'Add Donation', to: '/donor/add', icon: <PackagePlus size={18} /> },
   { label: 'Donation History', to: '/donor/history', icon: <History size={18} /> },
@@ -51,10 +42,7 @@ const DONOR_NAV: NavItem[] = [
 
 const NGO_NAV: NavItem[] = [
   { label: 'Overview', to: '/ngo', icon: <LayoutDashboard size={18} />, end: true },
-<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/ngo/map', icon: <MapPin size={18} /> },
-=======
->>>>>>> origin/main
   { label: 'Browse Donations', to: '/ngo/browse', icon: <Search size={18} /> },
   { label: 'My Claims', to: '/ngo/claims', icon: <ClipboardList size={18} /> },
   { label: 'Collection History', to: '/ngo/history', icon: <History size={18} /> },
@@ -107,10 +95,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   };
 
   const renderNavContent = (onItemClick?: () => void) => (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-[#202820]/8 px-5 py-5">
-        <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} />
-        <p className="mt-2 inline-flex items-center rounded-full bg-[#176B45]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#176B45]">
+    <div className="flex h-full flex-col bg-[#122D22] text-white">
+      <div className="border-b border-white/10 px-5 py-5">
+        <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} inverted />
+        <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-emerald-200/70">
           {roleLabel}
         </p>
       </div>
@@ -123,42 +111,52 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
             end={item.end}
             onClick={onItemClick}
             className={({ isActive }) =>
-              `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+              `flex min-h-[42px] items-center justify-between gap-3 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-[#176B45] text-white shadow-xs'
-                  : 'text-[#202820]/75 hover:bg-[#F8FAF7] hover:text-[#176B45]'
+                  ? 'border border-amber-400/50 bg-[#1B4131] text-white shadow-2xs'
+                  : 'border border-transparent text-emerald-100/75 hover:bg-white/6 hover:text-white'
               }`
             }
           >
-            <span aria-hidden="true">{item.icon}</span>
-            <span>{item.label}</span>
+            {({ isActive }) => (
+              <>
+                <span className="flex items-center gap-3">
+                  <span className={isActive ? 'text-amber-400' : 'text-emerald-200/70'} aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </span>
+                {isActive && (
+                  <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">
+                    Active
+                  </span>
+                )}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
-      <div className="space-y-2 border-t border-[#202820]/8 p-3">
-<<<<<<< HEAD
-        <div className="flex items-center justify-between px-1 pb-1">
-          <span className="text-xs font-medium text-[#202820]/60">Appearance</span>
-          <ThemeToggle />
+      <div className="space-y-2.5 border-t border-white/10 p-3.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-medium text-emerald-100/70">Appearance</span>
+          <ThemeToggle className="border-white/15 bg-[#1A3B2D] text-emerald-100 hover:bg-[#224C3A]" />
         </div>
-=======
->>>>>>> origin/main
         <button
           type="button"
           onClick={handleSwitchDemoRole}
-          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl bg-[#F8FAF7] px-3.5 py-2 text-left text-xs font-semibold text-[#176B45] ring-1 ring-[#176B45]/15 transition-colors hover:bg-[#176B45]/10 cursor-pointer"
+          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg border border-white/12 bg-[#1A3B2D] px-3.5 py-2 text-left text-xs font-semibold text-emerald-100 transition-colors hover:bg-[#224C3A] cursor-pointer"
         >
-          <RotateCcw size={15} aria-hidden="true" />
+          <RotateCcw size={14} aria-hidden="true" />
           <span>Switch to {requiredRole === 'donor' ? 'NGO View' : 'Donor View'}</span>
         </button>
 
         <button
           type="button"
           onClick={handleLogout}
-          className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 cursor-pointer"
+          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-3.5 py-2 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-950/50 hover:text-rose-200 cursor-pointer"
         >
-          <LogOut size={18} aria-hidden="true" />
+          <LogOut size={16} aria-hidden="true" />
           <span>Logout</span>
         </button>
       </div>
@@ -166,17 +164,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAF7] text-[#202820]">
+    <div className="min-h-screen bg-[#F6F7F4] text-[#18181B] dark:bg-[#090B0A] dark:text-zinc-100">
       <a
         href="#main-content"
-        className="visually-hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#176B45] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="visually-hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#166534] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>
 
       <div className="flex min-h-screen">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-68 shrink-0 border-r border-[#202820]/8 bg-white lg:block">
+        <aside className="hidden w-64 shrink-0 bg-[#122D22] lg:block">
           <div className="sticky top-0 h-screen overflow-y-auto">
             {renderNavContent()}
           </div>
@@ -192,16 +190,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
               setDrawerOpen(false);
             }
           }}
-          className="m-0 h-dvh max-h-none w-[min(20rem,85dvw)] border-r border-[#202820]/10 bg-white p-0 shadow-2xl"
+          className="m-0 h-dvh max-h-none w-[min(20rem,85dvw)] border-r border-white/10 bg-[#122D22] p-0 shadow-2xl"
         >
           <div className="relative h-full">
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation menu"
-              className="absolute right-3 top-4 inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#202820]/60 hover:bg-[#F8FAF7] cursor-pointer"
+              className="absolute right-3 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg text-emerald-100/70 hover:bg-white/10 cursor-pointer"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
             {renderNavContent(() => setDrawerOpen(false))}
           </div>
@@ -209,36 +207,41 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
 
         {/* Main Shell */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#202820]/8 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-stone-200/80 bg-[#F6F7F4]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 dark:border-zinc-800 dark:bg-[#090B0A]/95">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
                 aria-expanded={drawerOpen}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#202820]/10 bg-white text-[#202820] lg:hidden cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-800 lg:hidden cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               >
-                <Menu size={20} />
+                <Menu size={18} />
               </button>
               <div className="lg:hidden">
                 <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} size="sm" />
               </div>
               <div className="hidden lg:block">
-                <p className="text-xs font-medium text-[#202820]/55">
-                  Signed in organization
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Signed in organization:
                 </p>
-                <p className="font-[Manrope] text-sm font-bold text-[#202820]">
-                  {currentUser.organizationName}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    {currentUser.organizationName}
+                  </p>
+                  <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                    {requiredRole === 'donor' ? 'Food Donor' : 'Partner NGO'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={resetDemoData}
                 title="Reset sample donations"
-                className="hidden items-center gap-1.5 rounded-xl border border-[#202820]/10 bg-[#F8FAF7] px-3 py-2 text-xs font-medium text-[#202820]/70 transition-colors hover:border-[#176B45]/25 hover:text-[#176B45] sm:inline-flex cursor-pointer"
+                className="hidden items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-50 sm:inline-flex cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Reset Demo Data</span>
@@ -246,24 +249,24 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
 
               <NavLink
                 to={requiredRole === 'donor' ? '/donor/profile' : '/ngo/profile'}
-                className="flex items-center gap-2.5 rounded-xl border border-[#202820]/10 bg-[#F8FAF7] py-1.5 pl-2 pr-3 transition-colors hover:border-[#176B45]/25"
+                className="flex items-center gap-2.5 rounded-lg border border-stone-200 bg-white py-1.5 pl-2 pr-3 transition-colors hover:border-stone-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600"
               >
                 {currentUser.avatarUrl ? (
                   <img
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
-                    className="h-8 w-8 rounded-lg object-cover"
+                    className="h-7 w-7 rounded-md object-cover"
                   />
                 ) : (
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#176B45] text-xs font-bold text-white">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#122D22] text-xs font-bold text-white">
                     {getInitials(currentUser.fullName)}
                   </span>
                 )}
                 <div className="hidden text-left sm:block">
-                  <p className="text-xs font-semibold leading-none text-[#202820]">
+                  <p className="text-xs font-semibold leading-none text-zinc-900 dark:text-zinc-100">
                     {currentUser.fullName}
                   </p>
-                  <p className="mt-1 text-[11px] leading-none text-[#202820]/60">
+                  <p className="mt-1 text-[10px] leading-none text-zinc-500 dark:text-zinc-400">
                     {requiredRole === 'donor' ? 'Food Donor' : 'Partner NGO'}
                   </p>
                 </div>

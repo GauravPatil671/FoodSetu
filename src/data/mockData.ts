@@ -294,8 +294,6 @@ export const INITIAL_DONATIONS: FoodDonation[] = [
     collectedAt: '2026-12-18T18:30:00',
   },
 ];
-<<<<<<< HEAD
-
 export interface PartnerNgoLocation {
   id: string;
   name: string;
@@ -354,5 +352,3 @@ export const PARTNER_NGOS: PartnerNgoLocation[] = [
     focusArea: 'Senior Citizen & Orphanage Meals',
   },
 ];
-=======
->>>>>>> origin/main
