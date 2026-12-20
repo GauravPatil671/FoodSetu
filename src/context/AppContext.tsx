@@ -13,6 +13,17 @@ import {
   DEMO_USERS,
   INITIAL_DONATIONS,
 } from '../data/mockData';
+import {
+  isSupabaseConfigured,
+  supabase,
+  uploadDataUrlIfNeeded,
+} from '../lib/supabase';
+import {
+  mapDonationRow,
+  mapProfileRow,
+  type DonationRow,
+  type ProfileRow,
+} from '../lib/mappers';
 
 interface RegisterPayload {
   fullName: string;
@@ -49,9 +60,17 @@ interface AppContextValue {
   registeredUsers: UserProfile[];
   toasts: ToastNotification[];
   isLoading: boolean;
-  login: (email: string, password: string, rememberMe: boolean, accountTypeHint?: AccountType) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
+  isDatabaseConnected: boolean;
+  login: (
+    email: string,
+    password: string,
+    rememberMe: boolean,
+    accountTypeHint?: AccountType
+  ) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
   demoLogin: (accountType: 'donor' | 'ngo') => Promise<UserProfile>;
-  register: (payload: RegisterPayload) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
+  register: (
+    payload: RegisterPayload
+  ) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
   logout: () => void;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   addDonation: (payload: AddDonationPayload) => Promise<FoodDonation>;
@@ -65,9 +84,22 @@ interface AppContextValue {
 
 const STORAGE_KEY = 'foodsetu_app_state_v1';
 
+const DONATION_SELECT = `
+  *,
+  donor:profiles!donations_donor_id_fkey(organization_name, organization_type, phone, email),
+  claimer:profiles!donations_claimed_by_id_fkey(organization_name)
+`;
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 function loadInitialState(): PersistedState {
+  if (isSupabaseConfigured) {
+    return {
+      currentUser: null,
+      donations: [],
+      registeredUsers: [],
+    };
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -98,14 +130,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [state]);
-
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -121,6 +145,95 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [dismissToast]
   );
 
+  // Persist local demo state only when Supabase is not configured
+  useEffect(() => {
+    if (isSupabaseConfigured) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [state]);
+
+  const fetchSupabaseData = useCallback(async (userId?: string) => {
+    if (!supabase) return null;
+
+    const [{ data: donationsData }, { data: profilesData }] = await Promise.all([
+      supabase
+        .from('donations')
+        .select(DONATION_SELECT)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('profiles')
+        .select('*')
+        .order('joined_date', { ascending: false }),
+    ]);
+
+    const mappedDonations = Array.isArray(donationsData)
+      ? (donationsData as DonationRow[]).map(mapDonationRow)
+      : [];
+    const mappedProfiles = Array.isArray(profilesData)
+      ? (profilesData as ProfileRow[]).map(mapProfileRow)
+      : [];
+
+    const activeProfile = userId
+      ? mappedProfiles.find((p) => p.id === userId) ?? null
+      : null;
+
+    setState((prev) => ({
+      currentUser: userId ? activeProfile ?? prev.currentUser : prev.currentUser,
+      donations: mappedDonations,
+      registeredUsers: mappedProfiles,
+    }));
+
+    return activeProfile;
+  }, []);
+
+  // Initialize Supabase session & live realtime sync
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let mounted = true;
+
+    const bootstrap = async () => {
+      const { data } = await supabase!.auth.getSession();
+      const uid = data.session?.user?.id;
+      if (uid && mounted) {
+        await fetchSupabaseData(uid);
+      }
+    };
+    void bootstrap();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        if (!mounted) return;
+        const uid = session?.user?.id;
+        if (uid) {
+          await fetchSupabaseData(uid);
+        } else {
+          setState({ currentUser: null, donations: [], registeredUsers: [] });
+        }
+      }
+    );
+
+    const channel = supabase
+      .channel('donations-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'donations' },
+        () => {
+          void fetchSupabaseData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+      void supabase!.removeChannel(channel);
+    };
+  }, [fetchSupabaseData]);
+
   const simulateDelay = (ms = 320) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const login = async (
@@ -130,13 +243,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     accountTypeHint?: AccountType
   ) => {
     setIsLoading(true);
-    await simulateDelay(400);
-
     const normalizedEmail = email.trim().toLowerCase();
+
     if (!normalizedEmail || !password || password.length < 6) {
       setIsLoading(false);
-      return { ok: false, error: 'Please enter a valid email and a password of at least 6 characters.' };
+      return {
+        ok: false,
+        error: 'Please enter a valid email and a password of at least 6 characters.',
+      };
     }
+
+    // Live Supabase Auth
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (error || !data.user) {
+        setIsLoading(false);
+        return {
+          ok: false,
+          error: error?.message || 'Invalid email or password.',
+        };
+      }
+
+      const profile = await fetchSupabaseData(data.user.id);
+      if (!profile) {
+        setIsLoading(false);
+        return {
+          ok: false,
+          error: 'Account profile could not be loaded. Ensure supabase/schema.sql has been run.',
+        };
+      }
+
+      setIsLoading(false);
+      addToast({
+        type: 'success',
+        title: 'Welcome back',
+        message: `Signed in as ${profile.organizationName}.`,
+      });
+      return { ok: true, user: profile };
+    }
+
+    // Local Demo Fallback
+    await simulateDelay(400);
 
     if (normalizedEmail === ADMIN_CREDENTIALS.email.toLowerCase()) {
       if (password !== ADMIN_CREDENTIALS.password) {
@@ -168,7 +319,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: true, user: existing };
     }
 
-    // Create a session user if logging in with custom credentials during demo
     const inferredRole: 'donor' | 'ngo' =
       accountTypeHint === 'ngo' || accountTypeHint === 'donor'
         ? accountTypeHint
@@ -225,9 +375,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const register = async (payload: RegisterPayload) => {
     setIsLoading(true);
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const safeAccountType: 'donor' | 'ngo' =
+      payload.accountType === 'ngo' ? 'ngo' : 'donor';
+
+    // Live Supabase Registration
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password: payload.password,
+        options: {
+          data: {
+            full_name: payload.fullName.trim(),
+            organization_name: payload.organizationName.trim(),
+            organization_type:
+              safeAccountType === 'donor'
+                ? 'Food Establishment'
+                : 'Recipient NGO / Trust',
+            phone: payload.phone.trim(),
+            location: payload.location.trim(),
+            account_type: safeAccountType,
+          },
+        },
+      });
+
+      if (error || !data.user) {
+        setIsLoading(false);
+        return {
+          ok: false,
+          error: error?.message || 'Could not create account.',
+        };
+      }
+
+      if (!data.session) {
+        setIsLoading(false);
+        addToast({
+          type: 'info',
+          title: 'Confirm your email',
+          message: 'Account created! Please check your inbox to verify before signing in.',
+        });
+        return {
+          ok: false,
+          error: 'Please verify your email address from the confirmation link we sent you, then log in.',
+        };
+      }
+
+      const profile = await fetchSupabaseData(data.user.id);
+      setIsLoading(false);
+      if (!profile) {
+        return {
+          ok: false,
+          error: 'Profile setup pending. Please try logging in again.',
+        };
+      }
+      addToast({
+        type: 'success',
+        title: 'Account created',
+        message: `Welcome to FoodSetu, ${profile.organizationName}!`,
+      });
+      return { ok: true, user: profile };
+    }
+
+    // Local Demo Fallback
     await simulateDelay(420);
 
-    const normalizedEmail = payload.email.trim().toLowerCase();
     const alreadyExists =
       normalizedEmail === ADMIN_CREDENTIALS.email.toLowerCase() ||
       state.registeredUsers.some((u) => u.email.toLowerCase() === normalizedEmail);
@@ -245,13 +456,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       fullName: payload.fullName.trim(),
       organizationName: payload.organizationName.trim(),
       organizationType:
-        payload.accountType === 'donor'
+        safeAccountType === 'donor'
           ? 'Food Establishment'
           : 'Recipient NGO / Trust',
       email: normalizedEmail,
       phone: payload.phone.trim(),
       location: payload.location.trim(),
-      accountType: payload.accountType,
+      accountType: safeAccountType,
       avatarUrl: '',
       joinedDate: new Date().toISOString().slice(0, 10),
     };
@@ -271,6 +482,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
     setState((prev) => ({ ...prev, currentUser: null }));
     addToast({
       type: 'info',
@@ -281,6 +495,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateProfile = async (updates: Partial<UserProfile>) => {
     setIsLoading(true);
+
+    if (isSupabaseConfigured && supabase && state.currentUser) {
+      const uploadedAvatar = updates.avatarUrl
+        ? await uploadDataUrlIfNeeded(
+            'avatars',
+            state.currentUser.id,
+            updates.avatarUrl,
+            state.currentUser.avatarUrl
+          )
+        : state.currentUser.avatarUrl;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: updates.fullName ?? state.currentUser.fullName,
+          organization_name:
+            updates.organizationName ?? state.currentUser.organizationName,
+          phone: updates.phone ?? state.currentUser.phone,
+          location: updates.location ?? state.currentUser.location,
+          avatar_url: uploadedAvatar,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', state.currentUser.id);
+
+      setIsLoading(false);
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Update failed',
+          message: error.message,
+        });
+        return;
+      }
+
+      await fetchSupabaseData(state.currentUser.id);
+      addToast({
+        type: 'success',
+        title: 'Profile updated',
+        message: 'Your organization details have been saved.',
+      });
+      return;
+    }
+
     await simulateDelay(300);
     setState((prev) => {
       if (!prev.currentUser) return prev;
@@ -313,13 +570,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addDonation = async (payload: AddDonationPayload) => {
     setIsLoading(true);
-    await simulateDelay(380);
     const activeDonor = state.currentUser ?? DEMO_USERS.donor;
     const cityArea =
       payload.pickupLocation.split(',').slice(-2, -1)[0]?.trim() ||
       payload.pickupLocation.split(',')[0]?.trim() ||
       'Central Zone';
 
+    if (isSupabaseConfigured && supabase && state.currentUser) {
+      const imageUrl = await uploadDataUrlIfNeeded(
+        'food-images',
+        state.currentUser.id,
+        payload.imageUrl,
+        CATEGORY_IMAGES[payload.category]
+      );
+
+      const { data, error } = await supabase
+        .from('donations')
+        .insert({
+          donor_id: state.currentUser.id,
+          food_name: payload.foodName.trim(),
+          description: payload.description.trim(),
+          category: payload.category,
+          quantity: payload.quantity,
+          unit: payload.unit,
+          prep_date: payload.prepDate,
+          prep_time: payload.prepTime,
+          pickup_location: payload.pickupLocation.trim(),
+          city_area: cityArea,
+          collection_deadline: new Date(payload.collectionDeadline).toISOString(),
+          image_url: imageUrl,
+          status: 'Available',
+          distance_km: Number((1.2 + Math.random() * 4.5).toFixed(1)),
+          dietary_notes: 'Freshly listed surplus',
+          packaging_type: 'Hygienic food-grade containers',
+        })
+        .select(DONATION_SELECT)
+        .single();
+
+      setIsLoading(false);
+      if (error || !data) {
+        addToast({
+          type: 'error',
+          title: 'Could not publish donation',
+          message: error?.message || 'Please try again.',
+        });
+        throw new Error(error?.message || 'Insert failed');
+      }
+
+      const mapped = mapDonationRow(data as DonationRow);
+      setState((prev) => ({
+        ...prev,
+        donations: [mapped, ...prev.donations.filter((d) => d.id !== mapped.id)],
+      }));
+      addToast({
+        type: 'success',
+        title: 'Donation published',
+        message: `${mapped.foodName} is now visible to nearby NGOs.`,
+      });
+      return mapped;
+    }
+
+    await simulateDelay(380);
     const newDonation: FoodDonation = {
       id: `don-${Date.now().toString().slice(-5)}`,
       donorId: activeDonor.id,
@@ -360,8 +671,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const claimDonation = async (donationId: string) => {
     setIsLoading(true);
-    await simulateDelay(350);
     const activeNgo = state.currentUser ?? DEMO_USERS.ngo;
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.rpc('claim_donation', {
+        p_donation_id: donationId,
+      });
+
+      if (error || !data) {
+        setIsLoading(false);
+        const message =
+          error?.message || 'This donation has already been claimed by an organization.';
+        addToast({
+          type: 'error',
+          title: 'Could not claim donation',
+          message,
+        });
+        return { ok: false, message };
+      }
+
+      await fetchSupabaseData(state.currentUser?.id);
+      setIsLoading(false);
+      addToast({
+        type: 'success',
+        title: 'Donation claimed!',
+        message: `Pickup reserved for ${activeNgo.organizationName}. Please collect before the deadline.`,
+      });
+      return { ok: true, message: 'Donation claimed successfully.' };
+    }
+
+    await simulateDelay(350);
     const target = state.donations.find((d) => d.id === donationId);
 
     if (!target) {
@@ -409,6 +748,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const markCollected = async (donationId: string) => {
     setIsLoading(true);
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('donations')
+        .update({
+          status: 'Collected',
+          collected_at: new Date().toISOString(),
+        })
+        .eq('id', donationId);
+
+      setIsLoading(false);
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Update failed',
+          message: error.message,
+        });
+        return;
+      }
+
+      await fetchSupabaseData(state.currentUser?.id);
+      addToast({
+        type: 'success',
+        title: 'Marked as collected',
+        message: 'Great job! This surplus food collection is now complete.',
+      });
+      return;
+    }
+
     await simulateDelay(300);
     setState((prev) => ({
       ...prev,
@@ -432,6 +800,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const cancelDonation = async (donationId: string) => {
     setIsLoading(true);
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('donations').delete().eq('id', donationId);
+      setIsLoading(false);
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Delete failed',
+          message: error.message,
+        });
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        donations: prev.donations.filter((d) => d.id !== donationId),
+      }));
+      addToast({
+        type: 'info',
+        title: 'Listing removed',
+        message: 'The donation listing has been removed.',
+      });
+      return;
+    }
+
     await simulateDelay(260);
     setState((prev) => ({
       ...prev,
@@ -446,6 +839,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetDemoData = () => {
+    if (isSupabaseConfigured) {
+      void fetchSupabaseData(state.currentUser?.id);
+      addToast({
+        type: 'info',
+        title: 'Data refreshed',
+        message: 'Synced latest listings from Supabase.',
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       donations: INITIAL_DONATIONS,
@@ -465,6 +867,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         registeredUsers: state.registeredUsers,
         toasts,
         isLoading,
+        isDatabaseConnected: isSupabaseConfigured,
         login,
         demoLogin,
         register,
