@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-forest: #176B45;
+  --color-forest-dark: #115234;
+  --color-fresh: #4CAF78;
+  --color-bg-soft: #F8FAF7;
+  --color-charcoal: #202820;
+  --color-warm-orange: #F4A340;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #202820;
+    background-color: #F8FAF7;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark {
+    color: #e8efe9;
+    background-color: #0f1410;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid #176B45;
+    outline-offset: 2px;
+  }
+
+  /* Ensure form controls meet readable sizing and prevent iOS zoom */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(32 40 32 / 0.55);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Validation after interaction only */
+input.field-control:user-invalid,
+select.field-control:user-invalid,
+textarea.field-control:user-invalid {
+  border-color: #d93025;
+}
+
+/* Accessible visually hidden utility */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Responsive container-aware table */
+.table-scroll-container {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+/* Global dark mode surface & text adaptations */
+html.dark .bg-white {
+  background-color: #161d18;
+}
+
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: rgb(22 29 24 / 0.92);
+}
+
+html.dark .bg-\[\#F8FAF7\] {
+  background-color: #0f1410;
+}
+
+html.dark .bg-\[\#EEF3EC\],
+html.dark .bg-\[\#EDF3EB\] {
+  background-color: #1b241d;
+}
+
+html.dark .text-\[\#202820\] {
+  color: #e8efe9;
+}
+
+html.dark .text-\[\#202820\]\/80,
+html.dark .text-\[\#202820\]\/75,
+html.dark .text-\[\#202820\]\/70,
+html.dark .text-\[\#202820\]\/65,
+html.dark .text-\[\#202820\]\/60,
+html.dark .text-\[\#202820\]\/55 {
+  color: rgb(232 239 233 / 0.72);
+}
+
+html.dark .ring-\[\#202820\]\/8,
+html.dark .ring-\[\#202820\]\/10,
+html.dark .border-\[\#202820\]\/12,
+html.dark .border-\[\#202820\]\/15 {
+  --tw-ring-color: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.12);
+}
