@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-forest: #176B45;
+  --color-forest-dark: #115234;
+  --color-fresh: #4CAF78;
+  --color-bg-soft: #F8FAF7;
+  --color-charcoal: #202820;
+  --color-warm-orange: #F4A340;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #202820;
+    background-color: #F8FAF7;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid #176B45;
+    outline-offset: 2px;
+  }
+
+  /* Ensure form controls meet readable sizing and prevent iOS zoom */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(32 40 32 / 0.55);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Validation after interaction only */
+input.field-control:user-invalid,
+select.field-control:user-invalid,
+textarea.field-control:user-invalid {
+  border-color: #d93025;
+}
+
+/* Accessible visually hidden utility */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Responsive container-aware table */
+.table-scroll-container {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
