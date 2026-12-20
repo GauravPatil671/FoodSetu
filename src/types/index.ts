@@ -1,4 +1,4 @@
-export type AccountType = 'donor' | 'ngo';
+export type AccountType = 'donor' | 'ngo' | 'admin';
 
 export type FoodCategory =
   | 'Prepared Meals'

@@ -27,6 +27,24 @@ export const CATEGORY_IMAGES: Record<FoodCategory, string> = {
   Other: '/images/food-meals.jpg',
 };
 
+export const ADMIN_CREDENTIALS = {
+  email: 'admin@foodsetu.demo',
+  password: 'FoodSetu@Admin2026',
+};
+
+export const DEMO_ADMIN_USER: UserProfile = {
+  id: 'user-admin-1',
+  fullName: 'FoodSetu Administrator',
+  organizationName: 'FoodSetu Operations',
+  organizationType: 'Platform Administration',
+  email: ADMIN_CREDENTIALS.email,
+  phone: '+91 80 4120 8890',
+  location: 'Bengaluru, India',
+  accountType: 'admin',
+  avatarUrl: '',
+  joinedDate: '2026-01-01',
+};
+
 export const DEMO_USERS: Record<'donor' | 'ngo', UserProfile> = {
   donor: {
     id: 'user-donor-1',

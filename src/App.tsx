@@ -16,6 +16,7 @@ import { DonationDetailsPage } from './pages/ngo/DonationDetailsPage';
 import { MyClaimsPage } from './pages/ngo/MyClaimsPage';
 import { CollectionHistoryPage } from './pages/ngo/CollectionHistoryPage';
 import { ProfilePage } from './pages/shared/ProfilePage';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -46,6 +47,12 @@ export function App() {
             <Route path="donations/:id" element={<DonationDetailsPage />} />
             <Route path="claims" element={<MyClaimsPage />} />
             <Route path="history" element={<CollectionHistoryPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+
+          {/* Admin Console Routes (no public navigation button) */}
+          <Route path="/admin" element={<DashboardLayout requiredRole="admin" />}>
+            <Route index element={<AdminOverviewPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 

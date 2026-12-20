@@ -6,7 +6,13 @@ import type {
   ToastNotification,
   UserProfile,
 } from '../types';
-import { CATEGORY_IMAGES, DEMO_USERS, INITIAL_DONATIONS } from '../data/mockData';
+import {
+  ADMIN_CREDENTIALS,
+  CATEGORY_IMAGES,
+  DEMO_ADMIN_USER,
+  DEMO_USERS,
+  INITIAL_DONATIONS,
+} from '../data/mockData';
 
 interface RegisterPayload {
   fullName: string;
@@ -40,10 +46,11 @@ interface PersistedState {
 interface AppContextValue {
   currentUser: UserProfile | null;
   donations: FoodDonation[];
+  registeredUsers: UserProfile[];
   toasts: ToastNotification[];
   isLoading: boolean;
   login: (email: string, password: string, rememberMe: boolean, accountTypeHint?: AccountType) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
-  demoLogin: (accountType: AccountType) => Promise<UserProfile>;
+  demoLogin: (accountType: 'donor' | 'ngo') => Promise<UserProfile>;
   register: (payload: RegisterPayload) => Promise<{ ok: boolean; user?: UserProfile; error?: string }>;
   logout: () => void;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
@@ -131,6 +138,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: false, error: 'Please enter a valid email and a password of at least 6 characters.' };
     }
 
+    if (normalizedEmail === ADMIN_CREDENTIALS.email.toLowerCase()) {
+      if (password !== ADMIN_CREDENTIALS.password) {
+        setIsLoading(false);
+        return { ok: false, error: 'Invalid email or password.' };
+      }
+      setState((prev) => ({ ...prev, currentUser: DEMO_ADMIN_USER }));
+      setIsLoading(false);
+      addToast({
+        type: 'success',
+        title: 'Admin signed in',
+        message: 'Welcome to the FoodSetu Admin Console.',
+      });
+      return { ok: true, user: DEMO_ADMIN_USER };
+    }
+
     const existing = state.registeredUsers.find(
       (u) => u.email.toLowerCase() === normalizedEmail
     );
@@ -147,11 +169,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     // Create a session user if logging in with custom credentials during demo
-    const inferredRole: AccountType =
-      accountTypeHint ??
-      (normalizedEmail.includes('ngo') || normalizedEmail.includes('trust') || normalizedEmail.includes('foundation')
-        ? 'ngo'
-        : 'donor');
+    const inferredRole: 'donor' | 'ngo' =
+      accountTypeHint === 'ngo' || accountTypeHint === 'donor'
+        ? accountTypeHint
+        : normalizedEmail.includes('ngo') ||
+            normalizedEmail.includes('trust') ||
+            normalizedEmail.includes('foundation')
+          ? 'ngo'
+          : 'donor';
 
     const baseTemplate = DEMO_USERS[inferredRole];
     const namePart = normalizedEmail.split('@')[0].replace(/[._-]+/g, ' ');
@@ -182,7 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true, user: sessionUser };
   };
 
-  const demoLogin = async (accountType: AccountType) => {
+  const demoLogin = async (accountType: 'donor' | 'ngo') => {
     setIsLoading(true);
     await simulateDelay(260);
     const demoUser =
@@ -203,9 +228,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await simulateDelay(420);
 
     const normalizedEmail = payload.email.trim().toLowerCase();
-    const alreadyExists = state.registeredUsers.some(
-      (u) => u.email.toLowerCase() === normalizedEmail
-    );
+    const alreadyExists =
+      normalizedEmail === ADMIN_CREDENTIALS.email.toLowerCase() ||
+      state.registeredUsers.some((u) => u.email.toLowerCase() === normalizedEmail);
 
     if (alreadyExists) {
       setIsLoading(false);
@@ -437,6 +462,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         currentUser: state.currentUser,
         donations: state.donations,
+        registeredUsers: state.registeredUsers,
         toasts,
         isLoading,
         login,
