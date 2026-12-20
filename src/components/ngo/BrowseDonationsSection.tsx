@@ -144,7 +144,7 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
 
       {/* Category Pills + Search + Distance */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:pb-0">
           <button
             type="button"
             onClick={() => setCategoryFilter('All')}

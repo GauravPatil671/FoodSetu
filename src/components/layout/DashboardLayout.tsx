@@ -236,7 +236,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <div className="lg:hidden">
+                <ThemeToggle />
+              </div>
               <button
                 type="button"
                 onClick={resetDemoData}
@@ -274,11 +277,44 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
             </div>
           </header>
 
-          <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
             <div className="mx-auto max-w-6xl">
               <Outlet />
             </div>
           </main>
+
+          {/* Dedicated Mobile Bottom Navigation Bar (White surface matching reference) */}
+          <nav
+            aria-label="Mobile bottom navigation"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/90 bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden dark:border-zinc-800 dark:bg-[#111513]/95"
+          >
+            <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+              {navItems.slice(0, 5).map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-[#122D22] text-white dark:bg-emerald-700'
+                        : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                    }`
+                  }
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  <span className="max-w-full truncate px-1">
+                    {item.label
+                      .replace('Live Rescue ', '')
+                      .replace('Browse ', '')
+                      .replace('Collection ', '')
+                      .replace('Donation ', '')
+                      .replace('My ', '')}
+                  </span>
+                </NavLink>
+              ))}
+            </div>
+          </nav>
         </div>
       </div>
     </div>

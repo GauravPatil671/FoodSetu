@@ -273,9 +273,9 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Filter & Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/90 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111513]">
-        <div className="flex flex-wrap items-center gap-2.5">
+      {/* Filter & Control Bar (horizontally scrollable on mobile) */}
+      <div className="flex items-center justify-between gap-2 overflow-x-auto rounded-xl border border-stone-200/90 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-[#111513]">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/50">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
             Live Rescue Map
@@ -344,7 +344,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
         {/* Real Interactive Leaflet Map */}
         <div
           className={`relative overflow-hidden rounded-xl border border-stone-200/90 bg-stone-100 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900 ${
-            compact ? 'h-[400px]' : 'h-[500px]'
+            compact ? 'h-[300px] sm:h-[400px]' : 'h-[340px] sm:h-[500px]'
           }`}
         >
           <div ref={mapContainerRef} className="h-full w-full" />

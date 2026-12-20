@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
   Building2,
   CheckCircle2,
   Eye,
   EyeOff,
   HeartHandshake,
+  Leaf,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/layout/Navbar';
@@ -86,183 +86,125 @@ export const RegisterPage: React.FC = () => {
     });
 
     if (!res.ok || !res.user) {
-      setServerError(res.error ?? 'Registration failed.');
+      setServerError(res.error ?? 'Could not complete registration.');
       return;
     }
 
     navigate(res.user.accountType === 'donor' ? '/donor' : '/ngo', { replace: true });
   };
 
-  const clearFieldError = (field: keyof FormErrors) => {
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
-
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAF7] text-[#202820]">
+    <div className="flex min-h-screen flex-col bg-[#F6F7F4] text-[#18181B] dark:bg-[#090B0A] dark:text-zinc-100">
       <Navbar />
 
-      <main className="flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl">
-          <div className="rounded-3xl bg-white p-6 shadow-xl shadow-[#176B45]/6 ring-1 ring-[#202820]/8 sm:p-10">
-            <div className="text-center">
-              <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820] sm:text-3xl">
-                Create Your FoodSetu Account
-              </h1>
-              <p className="mt-2 text-sm text-[#202820]/65">
-                Choose your role below to unlock your dedicated Donor or NGO dashboard.
-              </p>
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+        <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-[#111513]">
+          {/* Top Gradient Header */}
+          <div className="bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] px-7 py-6 text-white sm:px-9">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+              <Leaf size={12} />
+              Join FoodSetu
+            </span>
+            <h1 className="mt-2 font-[Manrope] text-2xl font-extrabold tracking-tight">
+              Create Your Organization Account
+            </h1>
+            <p className="mt-1 text-xs text-emerald-100/85">
+              Choose your role and start coordinating surplus food pickups in minutes.
+            </p>
+          </div>
+
+          <div className="p-7 sm:p-9">
+            {/* Role Selector */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setAccountType('donor')}
+                className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                  accountType === 'donor'
+                    ? 'border-[#166534] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    : 'border-stone-200 bg-stone-50 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900'
+                }`}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#122D22] text-amber-400">
+                  <Building2 size={17} />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                    Food Donor
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Restaurant, Hotel, Canteen
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAccountType('ngo')}
+                className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                  accountType === 'ngo'
+                    ? 'border-[#166534] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    : 'border-stone-200 bg-stone-50 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900'
+                }`}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F59E0B] text-zinc-950">
+                  <HeartHandshake size={17} />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                    Partner NGO
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Trust, Shelter, Relief
+                  </p>
+                </div>
+              </button>
             </div>
 
             {serverError && (
               <div
                 role="alert"
-                className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                className="mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
               >
                 {serverError}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-7 space-y-6" noValidate>
-              {/* Account Type Selection Cards */}
-              <fieldset>
-                <legend className="text-sm font-semibold text-[#202820]">
-                  Select Account Type <span className="text-red-600">*</span>
-                </legend>
-                <div className="mt-2.5 grid gap-3.5 sm:grid-cols-2">
-                  <label
-                    htmlFor="role-donor"
-                    className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 transition-all ${
-                      accountType === 'donor'
-                        ? 'border-[#176B45] bg-[#176B45]/6 shadow-xs'
-                        : 'border-[#202820]/12 bg-white hover:border-[#176B45]/40'
-                    }`}
-                  >
-                    <input
-                      id="role-donor"
-                      type="radio"
-                      name="accountType"
-                      value="donor"
-                      checked={accountType === 'donor'}
-                      onChange={() => setAccountType('donor')}
-                      className="sr-only"
-                    />
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                          accountType === 'donor'
-                            ? 'bg-[#176B45] text-white'
-                            : 'bg-[#F8FAF7] text-[#176B45]'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        <Building2 size={20} />
-                      </span>
-                      {accountType === 'donor' && (
-                        <CheckCircle2 size={20} className="text-[#176B45]" aria-hidden="true" />
-                      )}
-                    </div>
-                    <span className="mt-3 font-[Manrope] text-base font-bold text-[#202820]">
-                      Food Donor
-                    </span>
-                    <span className="mt-1 text-xs leading-relaxed text-[#202820]/65">
-                      Restaurants, hotels, caterers, hostels & bakeries listing surplus food.
-                    </span>
-                  </label>
-
-                  <label
-                    htmlFor="role-ngo"
-                    className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 transition-all ${
-                      accountType === 'ngo'
-                        ? 'border-[#176B45] bg-[#176B45]/6 shadow-xs'
-                        : 'border-[#202820]/12 bg-white hover:border-[#176B45]/40'
-                    }`}
-                  >
-                    <input
-                      id="role-ngo"
-                      type="radio"
-                      name="accountType"
-                      value="ngo"
-                      checked={accountType === 'ngo'}
-                      onChange={() => setAccountType('ngo')}
-                      className="sr-only"
-                    />
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                          accountType === 'ngo'
-                            ? 'bg-[#176B45] text-white'
-                            : 'bg-[#F8FAF7] text-[#F4A340]'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        <HeartHandshake size={20} />
-                      </span>
-                      {accountType === 'ngo' && (
-                        <CheckCircle2 size={20} className="text-[#176B45]" aria-hidden="true" />
-                      )}
-                    </div>
-                    <span className="mt-3 font-[Manrope] text-base font-bold text-[#202820]">
-                      Recipient Organization / NGO
-                    </span>
-                    <span className="mt-1 text-xs leading-relaxed text-[#202820]/65">
-                      NGOs, charitable trusts & community kitchens claiming food pickups.
-                    </span>
-                  </label>
-                </div>
-              </fieldset>
-
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="reg-fullname" className="block text-sm font-semibold text-[#202820]">
-                    Full name <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Full Name
                   </label>
                   <input
-                    id="reg-fullname"
-                    name="fullName"
                     type="text"
-                    autoComplete="name"
-                    required
                     value={fullName}
-                    aria-invalid={Boolean(errors.fullName)}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      clearFieldError('fullName');
-                    }}
-                    placeholder="e.g. Priya Deshmukh"
-                    className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Aarav Kulkarni"
+                    className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                   />
                   {errors.fullName && (
-                    <p className="mt-1 text-xs font-medium text-red-600">{errors.fullName}</p>
+                    <p className="mt-1 text-[11px] text-red-600">{errors.fullName}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="reg-org" className="block text-sm font-semibold text-[#202820]">
-                    Organization name <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Organization Name
                   </label>
                   <input
-                    id="reg-org"
-                    name="organizationName"
                     type="text"
-                    autoComplete="organization"
-                    required
                     value={organizationName}
-                    aria-invalid={Boolean(errors.organizationName)}
-                    onChange={(e) => {
-                      setOrganizationName(e.target.value);
-                      clearFieldError('organizationName');
-                    }}
+                    onChange={(e) => setOrganizationName(e.target.value)}
                     placeholder={
                       accountType === 'donor'
-                        ? 'e.g. Annapurna Kitchen'
-                        : 'e.g. Asha Kiran Foundation'
+                        ? 'Annapurna Heritage Kitchen'
+                        : 'Asha Kiran Foundation'
                     }
-                    className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                    className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                   />
                   {errors.organizationName && (
-                    <p className="mt-1 text-xs font-medium text-red-600">
+                    <p className="mt-1 text-[11px] text-red-600">
                       {errors.organizationName}
                     </p>
                   )}
@@ -271,159 +213,102 @@ export const RegisterPage: React.FC = () => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="reg-email" className="block text-sm font-semibold text-[#202820]">
-                    Email address <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Email Address
                   </label>
                   <input
-                    id="reg-email"
-                    name="email"
                     type="email"
-                    autoComplete="email"
-                    required
                     value={email}
-                    aria-invalid={Boolean(errors.email)}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      clearFieldError('email');
-                    }}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="contact@organization.org"
-                    className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                    className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                   />
                   {errors.email && (
-                    <p className="mt-1 text-xs font-medium text-red-600">{errors.email}</p>
+                    <p className="mt-1 text-[11px] text-red-600">{errors.email}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="reg-phone" className="block text-sm font-semibold text-[#202820]">
-                    Phone number <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Phone Number
                   </label>
                   <input
-                    id="reg-phone"
-                    name="phone"
                     type="tel"
-                    autoComplete="tel"
-                    required
                     value={phone}
-                    aria-invalid={Boolean(errors.phone)}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      clearFieldError('phone');
-                    }}
-                    placeholder="+91 98450 00000"
-                    className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98450 32190"
+                    className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                   />
                   {errors.phone && (
-                    <p className="mt-1 text-xs font-medium text-red-600">{errors.phone}</p>
+                    <p className="mt-1 text-[11px] text-red-600">{errors.phone}</p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label htmlFor="reg-location" className="block text-sm font-semibold text-[#202820]">
-                  Location <span className="text-red-600">*</span>
+                <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  City / Pickup Address
                 </label>
                 <input
-                  id="reg-location"
-                  name="location"
                   type="text"
-                  autoComplete="street-address"
-                  required
                   value={location}
-                  aria-invalid={Boolean(errors.location)}
-                  onChange={(e) => {
-                    setLocation(e.target.value);
-                    clearFieldError('location');
-                  }}
-                  placeholder="Street, Neighborhood, City"
-                  className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Indiranagar 100ft Road, Bengaluru"
+                  className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 {errors.location && (
-                  <p className="mt-1 text-xs font-medium text-red-600">{errors.location}</p>
+                  <p className="mt-1 text-[11px] text-red-600">{errors.location}</p>
                 )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="reg-password" className="block text-sm font-semibold text-[#202820]">
-                    Password <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Password
                   </label>
-                  <p id="reg-pwd-hint" className="mt-0.5 text-xs text-[#202820]/55">
-                    Minimum 6 characters.
-                  </p>
-                  <div className="relative mt-1">
+                  <div className="relative">
                     <input
-                      id="reg-password"
-                      name="password"
                       type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      aria-describedby="reg-pwd-hint"
-                      required
-                      minLength={6}
                       value={password}
-                      aria-invalid={Boolean(errors.password)}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        clearFieldError('password');
-                      }}
-                      placeholder="Create a password"
-                      className="field-control min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white pl-3.5 pr-11 py-2 text-sm"
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 pr-9 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-pressed={showPassword}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#202820]/55 hover:bg-[#F8FAF7] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 cursor-pointer"
                     >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                   {errors.password && (
-                    <p className="mt-1 text-xs font-medium text-red-600">{errors.password}</p>
+                    <p className="mt-1 text-[11px] text-red-600">{errors.password}</p>
                   )}
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="reg-confirm-password"
-                    className="block text-sm font-semibold text-[#202820]"
-                  >
-                    Confirm password <span className="text-red-600">*</span>
+                  <label className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Confirm Password
                   </label>
-                  <p className="mt-0.5 text-xs text-transparent select-none" aria-hidden="true">
-                    Spacer
-                  </p>
-                  <div className="relative mt-1">
+                  <div className="relative">
                     <input
-                      id="reg-confirm-password"
-                      name="confirmPassword"
                       type={showConfirmPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      required
                       value={confirmPassword}
-                      aria-invalid={Boolean(errors.confirmPassword)}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        clearFieldError('confirmPassword');
-                      }}
-                      placeholder="Re-enter password"
-                      className="field-control min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white pl-3.5 pr-11 py-2 text-sm"
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repeat password"
+                      className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 pr-9 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      aria-pressed={showConfirmPassword}
-                      aria-label={
-                        showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
-                      }
-                      className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#202820]/55 hover:bg-[#F8FAF7] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 cursor-pointer"
                     >
-                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="mt-1 text-xs font-medium text-red-600">
+                    <p className="mt-1 text-[11px] text-red-600">
                       {errors.confirmPassword}
                     </p>
                   )}
@@ -436,16 +321,20 @@ export const RegisterPage: React.FC = () => {
                 size="lg"
                 fullWidth
                 loading={isLoading}
-                rightIcon={<ArrowRight size={17} />}
+                leftIcon={<CheckCircle2 size={17} />}
+                className="bg-[#122D22] hover:bg-[#1B4131]"
               >
                 Create {accountType === 'donor' ? 'Donor' : 'NGO'} Account
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-[#202820]/70">
-              Already registered on FoodSetu?{' '}
-              <Link to="/login" className="font-semibold text-[#176B45] hover:underline">
-                Login here
+            <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              Already have an account?{' '}
+              <Link
+                to="/login"
+                className="font-semibold text-[#166534] hover:underline dark:text-emerald-400"
+              >
+                Sign in
               </Link>
             </p>
           </div>

@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Mail, ArrowRight, Building2, HeartHandshake } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Eye,
+  EyeOff,
+  HeartHandshake,
+  KeyRound,
+  Leaf,
+  Mail,
+} from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
@@ -27,7 +36,6 @@ export const LoginPage: React.FC = () => {
     if (requestedFrom && requestedFrom.startsWith(`/${role}`)) {
       return requestedFrom;
     }
-    if (role === 'admin') return '/admin';
     return role === 'donor' ? '/donor' : '/ngo';
   };
 
@@ -70,119 +78,153 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAF7] text-[#202820]">
+    <div className="flex min-h-screen flex-col bg-[#F6F7F4] text-[#18181B] dark:bg-[#090B0A] dark:text-zinc-100">
       <Navbar />
 
-      <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-        <div className="w-full max-w-md">
-          <div className="rounded-3xl bg-white p-7 shadow-xl shadow-[#176B45]/6 ring-1 ring-[#202820]/8 sm:p-9">
-            <div className="text-center">
-              <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#176B45]/10 text-[#176B45]">
-                <KeyRound size={22} aria-hidden="true" />
-              </div>
-              <h1 className="mt-4 font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
-                Welcome Back to FoodSetu
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-sm lg:grid-cols-12 dark:border-zinc-800 dark:bg-[#111513]">
+          {/* Left Brand Panel */}
+          <div className="flex flex-col justify-between bg-gradient-to-br from-[#113627] via-[#174834] to-[#D4831D] p-8 text-white lg:col-span-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                <Leaf size={12} />
+                FoodSetu Portal
+              </span>
+              <h1 className="mt-5 font-[Manrope] text-2xl font-extrabold tracking-tight">
+                Welcome back to FoodSetu
               </h1>
-              <p className="mt-1.5 text-sm text-[#202820]/65">
-                Sign in to manage food donations or claim nearby surplus meals.
+              <p className="mt-2 text-sm leading-relaxed text-emerald-100/85">
+                Sign in to coordinate surplus food pickups, track live donations, and manage your organization profile.
               </p>
+            </div>
+
+            <div className="mt-8 space-y-2.5 border-t border-white/15 pt-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
+                Instant Demo Access
+              </p>
+              <button
+                type="button"
+                onClick={() => handleDemoAccess('donor')}
+                className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Building2 size={15} className="text-amber-300" />
+                  Donor Demo Portal
+                </span>
+                <ArrowRight size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoAccess('ngo')}
+                className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <HeartHandshake size={15} className="text-amber-300" />
+                  NGO Demo Portal
+                </span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+
+          {/* Right Form Panel */}
+          <div className="p-7 sm:p-9 lg:col-span-7">
+            <div className="flex items-center gap-3">
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#122D22] text-amber-400">
+                <KeyRound size={18} />
+              </div>
+              <div>
+                <h2 className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+                  Sign In
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Enter your organization credentials
+                </p>
+              </div>
             </div>
 
             {errorMsg && (
               <div
                 role="alert"
-                className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                className="mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
               >
                 {errorMsg}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="login-email" className="block text-sm font-semibold text-[#202820]">
-                  Email address
+                <label
+                  htmlFor="login-email"
+                  className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                >
+                  Email Address
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative">
                   <Mail
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#202820]/40"
-                    aria-hidden="true"
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
                   />
                   <input
                     id="login-email"
-                    name="email"
                     type="email"
-                    autoComplete="username"
-                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@organization.org"
-                    className="field-control min-h-[48px] w-full rounded-xl border border-[#202820]/20 bg-white pl-10 pr-4 py-2.5 text-sm transition-colors focus:border-[#176B45]"
+                    className="min-h-[42px] w-full rounded-lg border border-stone-200 bg-stone-50 pl-10 pr-3.5 text-sm text-zinc-900 focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between">
+                <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="login-password"
-                    className="block text-sm font-semibold text-[#202820]"
+                    className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
                   >
                     Password
                   </label>
                   <button
                     type="button"
                     onClick={() => {
-                      setResetEmail(email);
                       setResetSent(false);
+                      setResetEmail(email);
                       setForgotOpen(true);
                     }}
-                    className="text-xs font-semibold text-[#176B45] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#166534] hover:underline cursor-pointer dark:text-emerald-400"
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="relative mt-1.5">
+                <div className="relative">
                   <input
                     id="login-password"
-                    name="password"
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="field-control min-h-[48px] w-full rounded-xl border border-[#202820]/20 bg-white pl-4 pr-12 py-2.5 text-sm transition-colors focus:border-[#176B45]"
+                    placeholder="••••••••"
+                    className="min-h-[42px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3.5 pr-10 text-sm text-zinc-900 focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-pressed={showPassword}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#202820]/55 hover:bg-[#F8FAF7] hover:text-[#202820] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 cursor-pointer"
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <label
-                  htmlFor="remember-me"
-                  className="inline-flex items-center gap-2.5 text-sm text-[#202820]/80 cursor-pointer"
-                >
-                  <input
-                    id="remember-me"
-                    name="rememberMe"
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#176B45]"
-                  />
-                  <span>Remember me</span>
-                </label>
-              </div>
+              <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer dark:text-zinc-400">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded accent-[#166534]"
+                />
+                <span>Keep me signed in on this device</span>
+              </label>
 
               <Button
                 type="submit"
@@ -190,42 +232,17 @@ export const LoginPage: React.FC = () => {
                 size="lg"
                 fullWidth
                 loading={isLoading}
-                rightIcon={<ArrowRight size={17} />}
+                className="bg-[#122D22] hover:bg-[#1B4131]"
               >
-                Login
+                Sign In to Portal
               </Button>
             </form>
 
-            {/* Quick Hackathon Demo Access */}
-            <div className="mt-6 border-t border-[#202820]/8 pt-5">
-              <p className="text-center text-xs font-semibold uppercase tracking-wider text-[#202820]/50">
-                One-Click Demo Access
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDemoAccess('donor')}
-                  leftIcon={<Building2 size={15} className="text-[#176B45]" />}
-                >
-                  Demo Donor
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDemoAccess('ngo')}
-                  leftIcon={<HeartHandshake size={15} className="text-[#F4A340]" />}
-                >
-                  Demo NGO
-                </Button>
-              </div>
-            </div>
-
-            <p className="mt-6 text-center text-sm text-[#202820]/70">
-              Don&apos;t have an account?{' '}
+            <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              New to FoodSetu?{' '}
               <Link
                 to="/register"
-                className="font-semibold text-[#176B45] hover:underline"
+                className="font-semibold text-[#166534] hover:underline dark:text-emerald-400"
               >
                 Create an account
               </Link>
@@ -239,48 +256,35 @@ export const LoginPage: React.FC = () => {
       <ModalDialog
         open={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Reset Your Password"
-        maxWidthClass="max-w-md"
+        title="Reset Password"
       >
         {resetSent ? (
-          <div className="space-y-4">
-            <p className="text-sm leading-relaxed text-[#202820]/80">
-              If an account exists for <strong>{resetEmail}</strong>, a password reset
-              email would be dispatched in production. For this frontend preview, you can
-              also use One-Click Demo Access on the login card.
+          <div className="space-y-4 text-sm text-zinc-600 dark:text-zinc-300">
+            <p>
+              If an account exists for <strong>{resetEmail}</strong>, a password reset link has been prepared.
             </p>
             <Button variant="primary" fullWidth onClick={() => setForgotOpen(false)}>
-              Back to Login
+              Back to Sign In
             </Button>
           </div>
         ) : (
           <form onSubmit={handleForgotSubmit} className="space-y-4">
-            <p className="text-sm text-[#202820]/70">
-              Enter your registered organization email and we will send password reset
-              instructions.
-            </p>
             <div>
-              <label htmlFor="reset-email" className="block text-sm font-semibold text-[#202820]">
-                Email address
+              <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                Organization Email
               </label>
               <input
-                id="reset-email"
                 type="email"
                 required
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
                 placeholder="you@organization.org"
-                className="field-control mt-1.5 min-h-[46px] w-full rounded-xl border border-[#202820]/20 bg-white px-3.5 py-2 text-sm"
+                className="min-h-[42px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
               />
             </div>
-            <div className="flex justify-end gap-2.5 pt-2">
-              <Button variant="outline" onClick={() => setForgotOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary">
-                Send Reset Link
-              </Button>
-            </div>
+            <Button type="submit" variant="primary" fullWidth>
+              Send Reset Link
+            </Button>
           </form>
         )}
       </ModalDialog>

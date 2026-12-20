@@ -73,7 +73,8 @@ export const MyClaimsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-5 gap-2 text-center">
+        <div className="mt-5 overflow-x-auto pb-1">
+          <div className="grid min-w-[520px] grid-cols-5 gap-2 text-center">
           {[
             { label: 'Claimed', sub: 'Reserved', done: counts.total > 0, active: false },
             { label: 'Ready for Pickup', sub: `${counts.claimed} Active Batch`, done: false, active: counts.claimed > 0 },
@@ -108,6 +109,7 @@ export const MyClaimsPage: React.FC = () => {
               </p>
             </div>
           ))}
+          </div>
         </div>
       </div>
 
