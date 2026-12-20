@@ -1,25 +1,15 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, Clock, PackageCheck, PackagePlus, Sparkles } from 'lucide-react';
-<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom';
-=======
-import { Link } from 'react-router-dom';
->>>>>>> origin/main
 import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { DonorDonationsView } from '../../components/donor/DonorDonationsView';
-<<<<<<< HEAD
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 
 export const DonorOverviewPage: React.FC = () => {
   const { currentUser, donations, markCollected, cancelDonation } = useApp();
   const navigate = useNavigate();
-=======
-
-export const DonorOverviewPage: React.FC = () => {
-  const { currentUser, donations, markCollected, cancelDonation } = useApp();
->>>>>>> origin/main
 
   const myDonations = useMemo(() => {
     if (!currentUser) return [];
@@ -38,7 +28,6 @@ export const DonorOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-7">
-<<<<<<< HEAD
       {/* Live Partner NGOs Map (Top) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -64,8 +53,6 @@ export const DonorOverviewPage: React.FC = () => {
         />
       </section>
 
-=======
->>>>>>> origin/main
       {/* Header Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:flex-row sm:items-center">
         <div>

@@ -72,9 +72,11 @@ export const ProfilePage: React.FC = () => {
   };
 
   const accountBadgeLabel =
-    currentUser.accountType === 'donor'
-      ? 'Food Donor'
-      : 'Recipient Organization / NGO';
+    currentUser.accountType === 'admin'
+      ? 'Platform Administrator'
+      : currentUser.accountType === 'donor'
+        ? 'Food Donor'
+        : 'Recipient Organization / NGO';
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

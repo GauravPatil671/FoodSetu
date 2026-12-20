@@ -4,13 +4,11 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-<<<<<<< HEAD
   MapPin,
-=======
->>>>>>> origin/main
   Menu,
   PackagePlus,
   Search,
+  ShieldCheck,
   UserCircle,
   UtensilsCrossed,
   X,
@@ -20,10 +18,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import type { AccountType } from '../../types';
 import { Logo } from '../ui/Logo';
-<<<<<<< HEAD
 import { ThemeToggle } from '../ui/ThemeToggle';
-=======
->>>>>>> origin/main
 import { getInitials } from '../../utils/formatters';
 
 interface DashboardLayoutProps {
@@ -39,10 +34,7 @@ interface NavItem {
 
 const DONOR_NAV: NavItem[] = [
   { label: 'Overview', to: '/donor', icon: <LayoutDashboard size={18} />, end: true },
-<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/donor/map', icon: <MapPin size={18} /> },
-=======
->>>>>>> origin/main
   { label: 'My Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
   { label: 'Add Donation', to: '/donor/add', icon: <PackagePlus size={18} /> },
   { label: 'Donation History', to: '/donor/history', icon: <History size={18} /> },
@@ -51,14 +43,16 @@ const DONOR_NAV: NavItem[] = [
 
 const NGO_NAV: NavItem[] = [
   { label: 'Overview', to: '/ngo', icon: <LayoutDashboard size={18} />, end: true },
-<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/ngo/map', icon: <MapPin size={18} /> },
-=======
->>>>>>> origin/main
   { label: 'Browse Donations', to: '/ngo/browse', icon: <Search size={18} /> },
   { label: 'My Claims', to: '/ngo/claims', icon: <ClipboardList size={18} /> },
   { label: 'Collection History', to: '/ngo/history', icon: <History size={18} /> },
   { label: 'Profile', to: '/ngo/profile', icon: <UserCircle size={18} /> },
+];
+
+const ADMIN_NAV: NavItem[] = [
+  { label: 'Overview', to: '/admin', icon: <ShieldCheck size={18} />, end: true },
+  { label: 'Profile', to: '/admin/profile', icon: <UserCircle size={18} /> },
 ];
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }) => {
@@ -73,7 +67,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
     if (!currentUser) {
       navigate('/login', { replace: true, state: { from: location.pathname } });
     } else if (currentUser.accountType !== requiredRole) {
-      navigate(currentUser.accountType === 'donor' ? '/donor' : '/ngo', { replace: true });
+      navigate(`/${currentUser.accountType}`, { replace: true });
     }
   }, [currentUser, requiredRole, navigate, location.pathname]);
 
@@ -91,8 +85,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
     return null;
   }
 
-  const navItems = requiredRole === 'donor' ? DONOR_NAV : NGO_NAV;
-  const roleLabel = requiredRole === 'donor' ? 'Food Donor Portal' : 'NGO Recipient Portal';
+  const navItems =
+    requiredRole === 'admin'
+      ? ADMIN_NAV
+      : requiredRole === 'donor'
+        ? DONOR_NAV
+        : NGO_NAV;
+  const roleLabel =
+    requiredRole === 'admin'
+      ? 'Admin Console'
+      : requiredRole === 'donor'
+        ? 'Food Donor Portal'
+        : 'NGO Recipient Portal';
+  const homePath = `/${requiredRole}`;
 
   const handleLogout = () => {
     setDrawerOpen(false);
@@ -101,7 +106,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   };
 
   const handleSwitchDemoRole = async () => {
-    const targetRole: AccountType = requiredRole === 'donor' ? 'ngo' : 'donor';
+    if (requiredRole === 'admin') return;
+    const targetRole: 'donor' | 'ngo' = requiredRole === 'donor' ? 'ngo' : 'donor';
     await demoLogin(targetRole);
     navigate(targetRole === 'donor' ? '/donor' : '/ngo');
   };
@@ -109,7 +115,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   const renderNavContent = (onItemClick?: () => void) => (
     <div className="flex h-full flex-col">
       <div className="border-b border-[#202820]/8 px-5 py-5">
-        <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} />
+        <Logo to={homePath} />
         <p className="mt-2 inline-flex items-center rounded-full bg-[#176B45]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#176B45]">
           {roleLabel}
         </p>
@@ -137,21 +143,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
       </nav>
 
       <div className="space-y-2 border-t border-[#202820]/8 p-3">
-<<<<<<< HEAD
         <div className="flex items-center justify-between px-1 pb-1">
           <span className="text-xs font-medium text-[#202820]/60">Appearance</span>
           <ThemeToggle />
         </div>
-=======
->>>>>>> origin/main
-        <button
-          type="button"
-          onClick={handleSwitchDemoRole}
-          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl bg-[#F8FAF7] px-3.5 py-2 text-left text-xs font-semibold text-[#176B45] ring-1 ring-[#176B45]/15 transition-colors hover:bg-[#176B45]/10 cursor-pointer"
-        >
-          <RotateCcw size={15} aria-hidden="true" />
-          <span>Switch to {requiredRole === 'donor' ? 'NGO View' : 'Donor View'}</span>
-        </button>
+        {requiredRole !== 'admin' && (
+          <button
+            type="button"
+            onClick={handleSwitchDemoRole}
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl bg-[#F8FAF7] px-3.5 py-2 text-left text-xs font-semibold text-[#176B45] ring-1 ring-[#176B45]/15 transition-colors hover:bg-[#176B45]/10 cursor-pointer"
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            <span>Switch to {requiredRole === 'donor' ? 'NGO View' : 'Donor View'}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -221,7 +226,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                 <Menu size={20} />
               </button>
               <div className="lg:hidden">
-                <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} size="sm" />
+                <Logo to={homePath} size="sm" />
               </div>
               <div className="hidden lg:block">
                 <p className="text-xs font-medium text-[#202820]/55">
@@ -245,7 +250,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
               </button>
 
               <NavLink
-                to={requiredRole === 'donor' ? '/donor/profile' : '/ngo/profile'}
+                to={`${homePath}/profile`}
                 className="flex items-center gap-2.5 rounded-xl border border-[#202820]/10 bg-[#F8FAF7] py-1.5 pl-2 pr-3 transition-colors hover:border-[#176B45]/25"
               >
                 {currentUser.avatarUrl ? (
@@ -264,7 +269,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                     {currentUser.fullName}
                   </p>
                   <p className="mt-1 text-[11px] leading-none text-[#202820]/60">
-                    {requiredRole === 'donor' ? 'Food Donor' : 'Partner NGO'}
+                    {requiredRole === 'admin'
+                      ? 'Administrator'
+                      : requiredRole === 'donor'
+                        ? 'Food Donor'
+                        : 'Partner NGO'}
                   </p>
                 </div>
               </NavLink>

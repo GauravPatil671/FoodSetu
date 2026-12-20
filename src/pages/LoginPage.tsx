@@ -27,6 +27,7 @@ export const LoginPage: React.FC = () => {
     if (requestedFrom && requestedFrom.startsWith(`/${role}`)) {
       return requestedFrom;
     }
+    if (role === 'admin') return '/admin';
     return role === 'donor' ? '/donor' : '/ngo';
   };
 
@@ -53,7 +54,7 @@ export const LoginPage: React.FC = () => {
     navigate(redirectForUser(result.user.accountType), { replace: true });
   };
 
-  const handleDemoAccess = async (role: AccountType) => {
+  const handleDemoAccess = async (role: 'donor' | 'ngo') => {
     const user = await demoLogin(role);
     navigate(redirectForUser(user.accountType), { replace: true });
   };
