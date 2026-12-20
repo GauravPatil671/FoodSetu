@@ -1,15 +1,25 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, ClipboardList, Clock, Search, Sparkles } from 'lucide-react';
+<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom';
+=======
+import { Link } from 'react-router-dom';
+>>>>>>> origin/main
 import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { BrowseDonationsSection } from '../../components/ngo/BrowseDonationsSection';
+<<<<<<< HEAD
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 
 export const NgoOverviewPage: React.FC = () => {
   const { currentUser, donations } = useApp();
   const navigate = useNavigate();
+=======
+
+export const NgoOverviewPage: React.FC = () => {
+  const { currentUser, donations } = useApp();
+>>>>>>> origin/main
 
   const stats = useMemo(() => {
     const availableNearby = donations.filter((d) => d.status === 'Available').length;
@@ -34,6 +44,7 @@ export const NgoOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-7">
+<<<<<<< HEAD
       {/* Live Food Rescue Map (Top) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -55,6 +66,8 @@ export const NgoOverviewPage: React.FC = () => {
         <LiveFoodRescueMap compact onMapClick={() => navigate('/ngo/map')} />
       </section>
 
+=======
+>>>>>>> origin/main
       <div className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">

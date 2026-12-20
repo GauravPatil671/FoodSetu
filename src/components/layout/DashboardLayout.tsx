@@ -4,7 +4,10 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+<<<<<<< HEAD
   MapPin,
+=======
+>>>>>>> origin/main
   Menu,
   PackagePlus,
   Search,
@@ -17,7 +20,10 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import type { AccountType } from '../../types';
 import { Logo } from '../ui/Logo';
+<<<<<<< HEAD
 import { ThemeToggle } from '../ui/ThemeToggle';
+=======
+>>>>>>> origin/main
 import { getInitials } from '../../utils/formatters';
 
 interface DashboardLayoutProps {
@@ -33,7 +39,10 @@ interface NavItem {
 
 const DONOR_NAV: NavItem[] = [
   { label: 'Overview', to: '/donor', icon: <LayoutDashboard size={18} />, end: true },
+<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/donor/map', icon: <MapPin size={18} /> },
+=======
+>>>>>>> origin/main
   { label: 'My Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
   { label: 'Add Donation', to: '/donor/add', icon: <PackagePlus size={18} /> },
   { label: 'Donation History', to: '/donor/history', icon: <History size={18} /> },
@@ -42,7 +51,10 @@ const DONOR_NAV: NavItem[] = [
 
 const NGO_NAV: NavItem[] = [
   { label: 'Overview', to: '/ngo', icon: <LayoutDashboard size={18} />, end: true },
+<<<<<<< HEAD
   { label: 'Live Rescue Map', to: '/ngo/map', icon: <MapPin size={18} /> },
+=======
+>>>>>>> origin/main
   { label: 'Browse Donations', to: '/ngo/browse', icon: <Search size={18} /> },
   { label: 'My Claims', to: '/ngo/claims', icon: <ClipboardList size={18} /> },
   { label: 'Collection History', to: '/ngo/history', icon: <History size={18} /> },
@@ -125,10 +137,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
       </nav>
 
       <div className="space-y-2 border-t border-[#202820]/8 p-3">
+<<<<<<< HEAD
         <div className="flex items-center justify-between px-1 pb-1">
           <span className="text-xs font-medium text-[#202820]/60">Appearance</span>
           <ThemeToggle />
         </div>
+=======
+>>>>>>> origin/main
         <button
           type="button"
           onClick={handleSwitchDemoRole}

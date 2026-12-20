@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { Menu, X, LayoutDashboard } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
+<<<<<<< HEAD
 import { ThemeToggle } from '../ui/ThemeToggle';
+=======
+>>>>>>> origin/main
 import { Button } from '../ui/Button';
 import { useApp } from '../../context/AppContext';
 
@@ -62,7 +65,10 @@ export const Navbar: React.FC = () => {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+<<<<<<< HEAD
           <ThemeToggle />
+=======
+>>>>>>> origin/main
           {currentUser ? (
             <Link to={dashboardPath}>
               <Button variant="primary" leftIcon={<LayoutDashboard size={16} />}>
