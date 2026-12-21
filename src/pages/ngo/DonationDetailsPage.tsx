@@ -291,15 +291,28 @@ export const DonationDetailsPage: React.FC = () => {
 
             <div className="mt-6 border-t border-[#202820]/8 pt-5">
               {isAvailable ? (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={isLoading}
-                  onClick={handleClaim}
-                >
-                  Claim Donation
-                </Button>
+                hasPendingRequest ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    fullWidth
+                    disabled
+                    leftIcon={<CheckCircle2 size={16} />}
+                    className="cursor-not-allowed border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300"
+                  >
+                    Requested
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    loading={isLoading}
+                    onClick={handleClaim}
+                  >
+                    Claim Donation
+                  </Button>
+                )
               ) : (
                 <div className="space-y-3">
                   <Button variant="outline" size="lg" fullWidth disabled>
@@ -317,6 +330,24 @@ export const DonationDetailsPage: React.FC = () => {
                           } and cannot be claimed again.`}
                     </span>
                   </div>
+                  {claimedByCurrentUser &&
+                    donation.pickupOtp &&
+                    donation.status !== 'Collected' &&
+                    donation.status !== 'Completed' && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                            Pickup Handover OTP
+                          </p>
+                          <p className="text-[11px] text-emerald-700">
+                            Share this 4-digit code with the donor at handover
+                          </p>
+                        </div>
+                        <span className="rounded-lg bg-[#122D22] px-3.5 py-1.5 font-mono text-lg font-extrabold tracking-[0.22em] text-amber-300">
+                          {donation.pickupOtp}
+                        </span>
+                      </div>
+                    )}
                 </div>
               )}
             </div>

@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { CATEGORY_IMAGES, FOOD_CATEGORIES, QUANTITY_UNITS } from '../../data/mockData';
 import type { FoodCategory, VegType } from '../../types';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 interface DonationFormErrors {
   foodName?: string;
@@ -181,29 +182,25 @@ export const AddDonationPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
-            Add Surplus Food Donation
-          </h1>
-          <p className="mt-1 text-sm text-[#202820]/65">
-            Provide clear food details and pickup deadlines so NGOs can collect fast.
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={fillSampleDonation}
-          leftIcon={<Sparkles size={15} />}
-        >
-          Fill Sample Entry
-        </Button>
-      </div>
+      <PageHeader
+        title="Add Surplus Food Donation"
+        subtitle="Provide clear food details and pickup deadlines so NGOs can collect fast."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fillSampleDonation}
+            leftIcon={<Sparkles size={15} />}
+          >
+            Fill Sample Entry
+          </Button>
+        }
+      />
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="grid gap-6 rounded-3xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:p-8 lg:grid-cols-12"
+        className="grid gap-6 rounded-xl border border-stone-200/80 bg-white p-6 sm:p-8 lg:grid-cols-12 dark:border-zinc-800 dark:bg-[#111513]"
       >
         <div className="space-y-5 lg:col-span-7">
           <div>

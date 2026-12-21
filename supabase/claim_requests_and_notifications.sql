@@ -176,12 +176,19 @@ begin
     where id = new.ngo_id;
 
     insert into public.notifications (recipient_id, role, title, message)
-    values (
-      v_donation.donor_id,
-      'donor',
-      'New Claim Request',
-      format('%s requested %s %s of %s.', v_ngo_name, new.requested_quantity, v_donation.unit, v_donation.food_name)
-    );
+    values
+      (
+        v_donation.donor_id,
+        'donor',
+        'New Claim Request',
+        format('%s requested %s %s of %s.', v_ngo_name, new.requested_quantity, v_donation.unit, v_donation.food_name)
+      ),
+      (
+        new.ngo_id,
+        'ngo',
+        'Claim Request Sent',
+        format('Requested %s %s of %s.', new.requested_quantity, v_donation.unit, v_donation.food_name)
+      );
   elsif tg_op = 'UPDATE' and old.status = 'Pending' and new.status = 'Rejected' then
     -- accept_claim_request() already inserts notifications for competing rejections
     if current_setting('foodsetu.skip_reject_notif', true) is distinct from 'on' then

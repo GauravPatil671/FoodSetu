@@ -109,7 +109,7 @@ interface AppContextValue {
   acceptClaimRequest: (requestId: string) => Promise<void>;
   rejectClaimRequest: (requestId: string) => Promise<void>;
   markPickedUp: (donationId: string) => Promise<void>;
-  confirmHandover: (donationId: string) => Promise<void>;
+  confirmHandover: (donationId: string, otp?: string) => Promise<boolean>;
   submitFeedback: (
     donationId: string,
     role: 'donor' | 'ngo',
@@ -533,6 +533,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           alreadyInDemo && prev.registeredUsers.length > 0
             ? prev.registeredUsers
             : [DEMO_USERS.donor, DEMO_USERS.ngo],
+        claimRequests:
+          alreadyInDemo && (prev.claimRequests?.length ?? 0) > 0
+            ? prev.claimRequests
+            : INITIAL_CLAIM_REQUESTS,
+        notifications:
+          alreadyInDemo && (prev.notifications?.length ?? 0) > 0
+            ? prev.notifications
+            : INITIAL_NOTIFICATIONS,
       };
     });
 
@@ -1027,6 +1035,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               claimedById: activeNgo.id,
               claimedByOrg: activeNgo.organizationName,
               claimedAt: new Date().toISOString(),
+              pickupOtp: String(Math.floor(1000 + Math.random() * 9000)),
             }
           : d
       ),
@@ -1253,6 +1262,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       claimRequests: [newReq, ...(prev.claimRequests ?? [])],
       notifications: [
+        pushNotif('ngo', 'Claim Request Sent', `Requested ${requestedQuantity} ${target.unit} of ${target.foodName} from ${target.donorName}.`),
         pushNotif('donor', 'New Claim Request', `${ngo.organizationName} requested ${requestedQuantity} ${target.unit} of ${target.foodName}.`),
         ...(prev.notifications ?? []),
       ],
@@ -1351,6 +1361,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               claimedById: req.ngoId,
               claimedByOrg: req.ngoName,
               claimedAt: now,
+              pickupOtp: String(Math.floor(1000 + Math.random() * 9000)),
             }
           : d
       ),
@@ -1453,31 +1464,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const confirmHandover = async (donationId: string) => {
+  const confirmHandover = async (donationId: string, otp?: string): Promise<boolean> => {
     const now = new Date().toISOString();
-    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
-      const { error } = await supabase
-        .from('donations')
-        .update({ status: 'Completed', collected_at: now, completed_at: now })
-        .eq('id', donationId);
+    const target = state.donations.find((d) => d.id === donationId);
 
-      if (error) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
+      const { data, error } = await supabase.rpc('verify_pickup_handover', {
+        p_donation_id: donationId,
+        p_otp: otp?.trim() ?? '',
+      });
+
+      if (error || !data) {
         addToast({
           type: 'error',
-          title: 'Could not confirm handover',
-          message: error.message,
+          title: 'Invalid pickup OTP',
+          message: error?.message || 'Could not confirm handover. Check the 4-digit OTP.',
         });
-        return;
+        return false;
       }
 
       await fetchSupabaseData();
       addToast({
         type: 'success',
         title: 'Handover confirmed',
-        message: 'Donation marked as Completed. You can now leave feedback.',
+        message: '4-digit OTP verified. Donation marked as Completed!',
       });
-      return;
+      return true;
     }
+
+    if (target?.pickupOtp && target.pickupOtp !== otp?.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Invalid pickup OTP',
+        message: 'Please enter the exact 4-digit pickup code shown to the NGO.',
+      });
+      return false;
+    }
+
     setState((prev) => ({
       ...prev,
       donations: prev.donations.map((d) =>
@@ -1491,6 +1514,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: 'Handover confirmed',
       message: 'Donation marked as Completed. You can now leave feedback.',
     });
+    return true;
   };
 
   const submitFeedback = async (
@@ -1579,6 +1603,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               claimedById: ngo.id,
               claimedByOrg: ngo.organizationName,
               claimedAt: now,
+              pickupOtp: String(Math.floor(1000 + Math.random() * 9000)),
             }
           : d
       ),

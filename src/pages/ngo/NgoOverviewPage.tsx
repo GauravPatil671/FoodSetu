@@ -3,15 +3,14 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  ClipboardList,
   Clock,
   Search,
   Sparkles,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { DonationCard } from '../../components/ui/DonationCard';
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 import { ClaimConfirmModal } from '../../components/ngo/ClaimConfirmModal';
@@ -38,17 +37,15 @@ export const NgoOverviewPage: React.FC = () => {
     const myClaimedList = currentUser
       ? donations.filter((d) => d.claimedById === currentUser.id)
       : [];
-    const totalClaimed = myClaimedList.length;
     const successfulCollections = myClaimedList.filter(
-      (d) => d.status === 'Collected'
+      (d) => d.status === 'Collected' || d.status === 'Completed'
     ).length;
     const pendingCollections = myClaimedList.filter(
-      (d) => d.status === 'Claimed'
+      (d) => d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up'
     ).length;
 
     return {
       availableNearby,
-      totalClaimed,
       successfulCollections,
       pendingCollections,
     };
@@ -63,105 +60,95 @@ export const NgoOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-white">
-            NGO Overview
-          </h1>
-          <p className="mt-1 text-sm text-emerald-100/85">
-            Welcome, <span className="font-semibold text-white">{currentUser?.organizationName}</span>.
-            Claim nearby surplus food before collection deadlines.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Button
-            variant="outline"
-            leftIcon={<BarChart3 size={16} />}
-            onClick={() => setReportsOpen(true)}
-            className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
-          >
-            Reports &amp; Stats
-          </Button>
-          <Link to="/ngo/claims">
+      <PageHeader
+        title="NGO Overview"
+        subtitle={`Welcome back, ${currentUser?.organizationName ?? 'Partner NGO'}. Claim nearby surplus food before collection deadlines.`}
+        actions={
+          <>
+            <Link to="/ngo/browse" className="shrink-0">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                leftIcon={<Search size={18} />}
+                className="bg-[#166534] hover:bg-[#14532D] sm:w-auto"
+              >
+                Browse Food
+              </Button>
+            </Link>
             <Button
-              variant="outline"
-              leftIcon={<ClipboardList size={16} />}
-              className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
+              variant="ghost"
+              size="sm"
+              leftIcon={<BarChart3 size={15} />}
+              onClick={() => setReportsOpen(true)}
+              className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
-              My Claims ({stats.pendingCollections} Pending)
+              Reports &amp; Stats
             </Button>
-          </Link>
-          <Link to="/ngo/browse">
-            <Button variant="accent" leftIcon={<Search size={16} />}>
-              Browse All
-            </Button>
-          </Link>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatCard
-          label="Available Nearby"
-          value={stats.availableNearby}
-          subtitle="Ready to claim now"
-          tone="fresh"
-          icon={<Sparkles size={20} />}
-        />
-        <StatCard
-          label="Total Claimed"
-          value={stats.totalClaimed}
-          subtitle="All claims by your NGO"
-          tone="forest"
-          icon={<ClipboardList size={20} />}
-        />
-        <StatCard
-          label="Collected"
-          value={stats.successfulCollections}
-          subtitle="Picked up & completed"
-          tone="sky"
-          icon={<CheckCircle2 size={20} />}
-        />
-        <StatCard
-          label="Pending Pickup"
-          value={stats.pendingCollections}
-          subtitle="Awaiting volunteer"
-          tone="orange"
-          icon={<Clock size={20} />}
-        />
-      </div>
-
-      {/* Live Food Rescue Map */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              Live Food Rescue Map
-            </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Click any nearby donor pin to inspect and claim available food.
-            </p>
+      {/* Compact Status Row */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-[#111513]">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#166534] dark:bg-emerald-950/60 dark:text-emerald-400">
+              <Sparkles size={15} />
+            </span>
+            <span className="truncate text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              Available nearby
+            </span>
           </div>
-          <Link
-            to="/ngo/map"
-            className="text-xs font-semibold text-[#166534] hover:underline dark:text-emerald-400"
-          >
-            Open Full Map →
-          </Link>
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            {stats.availableNearby}
+          </span>
         </div>
-        <LiveFoodRescueMap compact onMapClick={() => navigate('/ngo/map')} />
-      </section>
 
-      {/* Nearest Available Preview (3 cards) */}
+        <Link
+          to="/ngo/claims"
+          className="flex items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-white px-4 py-3 transition-colors hover:border-stone-300 dark:border-zinc-800 dark:bg-[#111513] dark:hover:border-zinc-700"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">
+              <Clock size={15} />
+            </span>
+            <span className="truncate text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              Pending pickup
+            </span>
+          </div>
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            {stats.pendingCollections}
+          </span>
+        </Link>
+
+        <Link
+          to="/ngo/history"
+          className="flex items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-white px-4 py-3 transition-colors hover:border-stone-300 dark:border-zinc-800 dark:bg-[#111513] dark:hover:border-zinc-700"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400">
+              <CheckCircle2 size={15} />
+            </span>
+            <span className="truncate text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              Collected
+            </span>
+          </div>
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            {stats.successfulCollections}
+          </span>
+        </Link>
+      </div>
+
+      {/* Nearest Available Donations (Prioritized Above Map) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-[Manrope] text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
               Nearest Available Donations
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Top 3 closest surplus food batches ready for pickup.
+              Closest surplus food batches ready for immediate pickup
             </p>
           </div>
           <Link
@@ -187,6 +174,27 @@ export const NgoOverviewPage: React.FC = () => {
             />
           ))}
         </div>
+      </section>
+
+      {/* Live Food Rescue Map (Secondary) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
+              Live Food Rescue Map
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Explore nearby donor pins or expand for full-screen filtering
+            </p>
+          </div>
+          <Link
+            to="/ngo/map"
+            className="text-xs font-semibold text-[#166534] hover:underline dark:text-emerald-400"
+          >
+            Open Full Map →
+          </Link>
+        </div>
+        <LiveFoodRescueMap compact onMapClick={() => navigate('/ngo/map')} />
       </section>
 
       <ClaimConfirmModal

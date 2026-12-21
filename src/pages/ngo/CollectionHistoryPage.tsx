@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { DonationCard } from '../../components/ui/DonationCard';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -26,65 +27,61 @@ export const CollectionHistoryPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
-            Collection History
-          </h1>
-          <p className="mt-1 text-sm text-[#202820]/65">
-            Completed surplus food pickups collected by {currentUser?.organizationName}.
-          </p>
-        </div>
-        <Link to="/ngo/browse">
-          <Button variant="primary" leftIcon={<Search size={17} />}>
-            Find More Donations
-          </Button>
-        </Link>
-      </div>
+      <PageHeader
+        title="Collection History"
+        subtitle={`Completed surplus food pickups collected by ${currentUser?.organizationName ?? 'your NGO'}.`}
+        actions={
+          <Link to="/ngo/browse">
+            <Button
+              variant="primary"
+              size="lg"
+              leftIcon={<Search size={17} />}
+              className="bg-[#166534] hover:bg-[#14532D]"
+            >
+              Browse Food
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm">
+      {/* Compact Archive Summary */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-[#111513]">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-amber-300">
-              <CheckCircle2 size={20} />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400">
+              <CheckCircle2 size={16} />
             </span>
-            <p className="text-xs font-semibold text-emerald-100/90">
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
               Completed Collections
-            </p>
+            </span>
           </div>
-          <p className="mt-2.5 font-[Manrope] text-3xl font-bold tracking-tight text-white">
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
             {collectedList.length}
-          </p>
-          <p className="mt-0.5 text-xs text-emerald-100/80">
-            Verified pickups finished
-          </p>
+          </span>
         </div>
 
-        <div className="rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm">
+        <div className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-[#111513]">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-amber-300">
-              <PackageCheck size={20} />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#166534] dark:bg-emerald-950/60 dark:text-emerald-400">
+              <PackageCheck size={16} />
             </span>
-            <p className="text-xs font-semibold text-emerald-100/90">
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
               Total Food Units Collected
-            </p>
+            </span>
           </div>
-          <p className="mt-2.5 font-[Manrope] text-3xl font-bold tracking-tight text-white">
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
             {totalUnits}
-          </p>
-          <p className="mt-0.5 text-xs text-emerald-100/80">
-            Meals, kg &amp; boxes distributed
-          </p>
+          </span>
         </div>
       </div>
 
       {collectedList.length === 0 ? (
         <EmptyState
           title="No completed collections yet"
-          description="Once you claim a donation and mark it as collected, it will appear in your organization's collection archive."
+          description="Once you claim a donation and complete handover, it will appear in your organization's collection archive."
           action={
             <Link to="/ngo/claims">
-              <Button variant="outline">View Pending Claims</Button>
+              <Button variant="outline">View My Claims</Button>
             </Link>
           }
         />
@@ -95,13 +92,13 @@ export const CollectionHistoryPage: React.FC = () => {
               key={item.id}
               donation={item}
               actionSlot={
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-900">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                   <span>Collected {formatDateTime(item.collectedAt)}</span>
                   <Link
                     to={`/ngo/donations/${item.id}`}
-                    className="font-bold text-[#176B45] hover:underline"
+                    className="font-semibold text-[#166534] hover:underline dark:text-emerald-400"
                   >
-                    Details
+                    View Details →
                   </Link>
                 </div>
               }

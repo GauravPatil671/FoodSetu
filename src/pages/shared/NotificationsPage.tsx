@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -16,32 +17,34 @@ export const NotificationsPage: React.FC = () => {
   const unreadCount = myNotifications.filter((n) => !n.read).length;
   const isDonor = currentUser?.accountType === 'donor';
 
+  useEffect(() => {
+    if (currentUser && unreadCount > 0) {
+      markAllNotificationsRead(currentUser.accountType);
+    }
+  }, [currentUser, unreadCount, markAllNotificationsRead]);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-white">
-            Notifications
-          </h1>
-          <p className="mt-1 text-sm text-emerald-100/85">
-            {isDonor
-              ? 'Stay updated on incoming NGO claim requests, direct offer responses, and pickup confirmations.'
-              : 'Stay updated on claim request approvals, declines, pickups, and direct donation offers.'}
-          </p>
-        </div>
-
-        {unreadCount > 0 && currentUser && (
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<CheckCheck size={15} />}
-            onClick={() => markAllNotificationsRead(currentUser.accountType)}
-            className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
-          >
-            Mark all as read ({unreadCount})
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Notifications"
+        subtitle={
+          isDonor
+            ? 'Stay updated on incoming NGO claim requests, direct offer responses, and pickup confirmations.'
+            : 'Stay updated on claim request approvals, declines, pickups, and direct donation offers.'
+        }
+        actions={
+          unreadCount > 0 && currentUser ? (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<CheckCheck size={15} />}
+              onClick={() => markAllNotificationsRead(currentUser.accountType)}
+            >
+              Mark all as read ({unreadCount})
+            </Button>
+          ) : undefined
+        }
+      />
 
       {myNotifications.length === 0 ? (
         <EmptyState

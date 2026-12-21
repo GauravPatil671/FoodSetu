@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   ClipboardList,
-  History,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -34,20 +33,17 @@ interface NavItem {
 
 const DONOR_NAV: NavItem[] = [
   { label: 'Overview', to: '/donor', icon: <LayoutDashboard size={18} />, end: true },
-  { label: 'Live Rescue Map', to: '/donor/map', icon: <MapPin size={18} /> },
-  { label: 'My Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
-  { label: 'Add Donation', to: '/donor/add', icon: <PackagePlus size={18} /> },
-  { label: 'Donation History', to: '/donor/history', icon: <History size={18} /> },
+  { label: 'Donations', to: '/donor/donations', icon: <UtensilsCrossed size={18} /> },
+  { label: 'Rescue Map', to: '/donor/map', icon: <MapPin size={18} /> },
   { label: 'Notifications', to: '/donor/notifications', icon: <Bell size={18} /> },
   { label: 'Profile', to: '/donor/profile', icon: <UserCircle size={18} /> },
 ];
 
 const NGO_NAV: NavItem[] = [
   { label: 'Overview', to: '/ngo', icon: <LayoutDashboard size={18} />, end: true },
-  { label: 'Live Rescue Map', to: '/ngo/map', icon: <MapPin size={18} /> },
-  { label: 'Browse Donations', to: '/ngo/browse', icon: <Search size={18} /> },
+  { label: 'Browse Food', to: '/ngo/browse', icon: <Search size={18} /> },
+  { label: 'Rescue Map', to: '/ngo/map', icon: <MapPin size={18} /> },
   { label: 'My Claims', to: '/ngo/claims', icon: <ClipboardList size={18} /> },
-  { label: 'Collection History', to: '/ngo/history', icon: <History size={18} /> },
   { label: 'Notifications', to: '/ngo/notifications', icon: <Bell size={18} /> },
   { label: 'Profile', to: '/ngo/profile', icon: <UserCircle size={18} /> },
 ];
@@ -165,6 +161,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
       </div>
 
       <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 px-3 py-4">
+        {requiredRole === 'donor' && (
+          <NavLink
+            to="/donor/add"
+            onClick={onItemClick}
+            className="mb-3 flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#166534] px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#14532D]"
+          >
+            <PackagePlus size={16} aria-hidden="true" />
+            <span>New Donation</span>
+          </NavLink>
+        )}
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -172,17 +178,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
             end={item.end}
             onClick={onItemClick}
             className={({ isActive }) =>
-              `flex min-h-[42px] items-center justify-between gap-3 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+              `flex min-h-[40px] items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'border border-amber-400/50 bg-[#1B4131] text-white shadow-2xs'
-                  : 'border border-transparent text-emerald-100/75 hover:bg-white/6 hover:text-white'
+                  ? 'bg-white/10 text-white'
+                  : 'text-emerald-100/75 hover:bg-white/6 hover:text-white'
               }`
             }
           >
             {({ isActive }) => (
               <>
                 <span className="flex items-center gap-3">
-                  <span className={isActive ? 'text-amber-400' : 'text-emerald-200/70'} aria-hidden="true">
+                  <span className={isActive ? 'text-emerald-300' : 'text-emerald-200/70'} aria-hidden="true">
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
@@ -198,11 +204,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                     </span>
                   )}
                 </span>
-                {isActive && (
-                  <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">
-                    Active
-                  </span>
-                )}
               </>
             )}
           </NavLink>

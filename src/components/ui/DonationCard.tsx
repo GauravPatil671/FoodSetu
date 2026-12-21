@@ -187,9 +187,10 @@ export const DonationCard: React.FC<DonationCardProps> = ({
                     type="button"
                     disabled
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 cursor-not-allowed dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300"
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 cursor-not-allowed dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300"
                   >
-                    <span>Request Pending</span>
+                    <CheckCircle2 size={14} />
+                    <span>Requested</span>
                   </button>
                 ) : (
                   <button

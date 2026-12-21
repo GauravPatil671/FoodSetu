@@ -2,19 +2,24 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  Navigation,
   PackagePlus,
   Phone,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { RiderTrackingModal } from '../../components/donor/RiderTrackingModal';
+import { HandoverOtpModal } from '../../components/donor/HandoverOtpModal';
 import { formatDateTime } from '../../utils/formatters';
 import type { FoodDonation } from '../../types';
+
+type DonationsTab = 'All' | 'Requests' | 'Active' | 'Available' | 'Completed';
 
 export const MyDonationsPage: React.FC = () => {
   const {
@@ -24,10 +29,13 @@ export const MyDonationsPage: React.FC = () => {
     acceptClaimRequest,
     rejectClaimRequest,
     confirmHandover,
+    cancelDonation,
   } = useApp();
 
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Available' | 'Claimed' | 'Collected'>('All');
+  const [activeTab, setActiveTab] = useState<DonationsTab>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [handoverTarget, setHandoverTarget] = useState<FoodDonation | null>(null);
   const [trackingState, setTrackingState] = useState<{
     donation: FoodDonation;
     ngoName?: string;
@@ -46,98 +54,190 @@ export const MyDonationsPage: React.FC = () => {
     );
   }, [claimRequests, myDonations]);
 
-  const acceptedDonations = useMemo(() => {
-    return myDonations.filter(
-      (d) => d.status === 'Reserved' || d.status === 'Picked Up' || d.status === 'Claimed'
-    );
-  }, [myDonations]);
+  const counts = useMemo(() => {
+    const active = myDonations.filter(
+      (d) => d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up'
+    ).length;
+    const available = myDonations.filter((d) => d.status === 'Available').length;
+    const completed = myDonations.filter(
+      (d) => d.status === 'Collected' || d.status === 'Completed'
+    ).length;
+    return {
+      all: myDonations.length,
+      requests: pendingRequests.length,
+      active,
+      available,
+      completed,
+    };
+  }, [myDonations, pendingRequests.length]);
 
   const filteredDonations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return myDonations
       .filter((d) => {
-        if (statusFilter === 'All') return true;
-        if (statusFilter === 'Available') return d.status === 'Available';
-        if (statusFilter === 'Claimed') {
+        if (activeTab === 'Available') return d.status === 'Available';
+        if (activeTab === 'Active') {
           return d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up';
         }
-        return d.status === 'Collected' || d.status === 'Completed';
+        if (activeTab === 'Completed') {
+          return d.status === 'Collected' || d.status === 'Completed';
+        }
+        return true;
       })
       .filter((d) => {
         if (!q) return true;
         return (
           d.foodName.toLowerCase().includes(q) ||
           d.pickupLocation.toLowerCase().includes(q) ||
-          d.category.toLowerCase().includes(q)
+          d.category.toLowerCase().includes(q) ||
+          (d.claimedByOrg ?? '').toLowerCase().includes(q)
         );
       });
-  }, [myDonations, statusFilter, searchQuery]);
+  }, [myDonations, activeTab, searchQuery]);
+
+  const handleCancel = async (id: string) => {
+    setBusyId(id);
+    await cancelDonation(id);
+    setBusyId(null);
+  };
+
+  const tabs: Array<{ id: DonationsTab; label: string; count: number; alert?: boolean }> = [
+    { id: 'All', label: 'All', count: counts.all },
+    { id: 'Requests', label: 'Requests', count: counts.requests, alert: counts.requests > 0 },
+    { id: 'Active', label: 'Active Pickups', count: counts.active },
+    { id: 'Available', label: 'Available', count: counts.available },
+    { id: 'Completed', label: 'Completed', count: counts.completed },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            My Donations
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Track active surplus food postings, incoming NGO requests, and pickup deadlines.
-          </p>
+      <PageHeader
+        title="Donations"
+        subtitle="Review incoming NGO requests, coordinate active pickups, and manage your listings."
+        actions={
+          <Link to="/donor/add">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              leftIcon={<PackagePlus size={18} />}
+              className="bg-[#166534] hover:bg-[#14532D] sm:w-auto"
+            >
+              Add New Donation
+            </Button>
+          </Link>
+        }
+      />
+
+      {/* Unified Filter & Search Toolbar */}
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-stone-200/80 bg-white p-3.5 lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-[#111513]">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Donation views">
+          {tabs.map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#166534] text-white'
+                    : 'bg-stone-100/80 text-zinc-600 hover:bg-stone-200/70 hover:text-zinc-900 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {tab.alert && !isSelected && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                )}
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : 'bg-stone-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <Link to="/donor/add">
-          <Button
-            variant="primary"
-            leftIcon={<PackagePlus size={16} />}
-            className="bg-[#122D22] hover:bg-[#1B4131]"
-          >
-            Add New Donation
-          </Button>
-        </Link>
+
+        {activeTab !== 'Requests' && (
+          <div className="relative w-full lg:w-64">
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search food, NGO, or location..."
+              className="min-h-[36px] w-full rounded-lg border border-stone-200 bg-stone-50/70 pl-8 pr-3 text-xs text-zinc-800 focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Pending Claim Requests (when any exist) */}
-      {pendingRequests.length > 0 && (
-        <section className="space-y-3 rounded-xl border border-amber-200/90 bg-white p-5 dark:border-amber-800/40 dark:bg-[#111513]">
-          <div className="flex items-center justify-between">
-            <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
-              Pending Claim Requests ({pendingRequests.length})
-            </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 dark:bg-red-950/50 dark:text-red-300">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
-              Action Required
-            </span>
-          </div>
-
+      {/* Tab Content */}
+      {activeTab === 'Requests' ? (
+        pendingRequests.length === 0 ? (
+          <EmptyState
+            title="No pending NGO requests"
+            description="When an NGO requests one of your available surplus food listings, you can review and approve it here."
+          />
+        ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {pendingRequests.map((req) => {
               const target = myDonations.find((d) => d.id === req.donationId);
               return (
                 <div
                   key={req.id}
-                  className="rounded-xl border border-amber-200/90 bg-stone-50/50 p-4 dark:border-amber-800/40 dark:bg-zinc-900/40"
+                  className="flex flex-col justify-between rounded-xl border border-stone-200/80 bg-white p-5 dark:border-zinc-800 dark:bg-[#111513]"
                 >
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300">
-                    Pending Approval
-                  </span>
-                  <h3 className="mt-2 font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
-                    {req.ngoName}
-                  </h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    Requesting: <strong>{req.requestedQuantity} {target?.unit ?? 'units'}</strong> of {target?.foodName ?? 'Food'}
-                  </p>
-                  <div className="mt-3 space-y-1 rounded-lg bg-white p-3 text-xs text-zinc-700 border border-stone-200/70 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                    <p className="flex items-center gap-1.5">
-                      <Phone size={12} className="text-[#166534] dark:text-emerald-400" />
-                      <span>{req.ngoPhone} • {req.ngoEmail}</span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                        Pending Approval
+                      </span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {formatDateTime(req.createdAt)}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
+                      {req.ngoName}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                      Requesting{' '}
+                      <strong className="text-zinc-900 dark:text-zinc-100">
+                        {req.requestedQuantity} {target?.unit ?? 'units'}
+                      </strong>{' '}
+                      of {target?.foodName ?? 'Food'}
                     </p>
-                    <p className="text-zinc-500 dark:text-zinc-400">{req.ngoLocation}</p>
+                    {req.note && (
+                      <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs italic text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+                        “{req.note}”
+                      </p>
+                    )}
+                    <div className="mt-3 space-y-1 border-t border-stone-100 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                      <p className="flex items-center gap-1.5">
+                        <Phone size={12} className="text-[#166534] dark:text-emerald-400" />
+                        <span>
+                          {req.ngoPhone || 'No phone'} • {req.ngoEmail}
+                        </span>
+                      </p>
+                      {req.ngoLocation && <p>{req.ngoLocation}</p>}
+                    </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
+
+                  <div className="mt-4 flex items-center gap-2">
                     <Button
                       variant="primary"
                       size="sm"
-                      className="flex-1"
+                      className="flex-1 bg-[#166534] hover:bg-[#14532D]"
                       leftIcon={<Check size={14} />}
                       onClick={async () => {
                         await acceptClaimRequest(req.id);
@@ -159,201 +259,217 @@ export const MyDonationsPage: React.FC = () => {
                       leftIcon={<X size={14} />}
                       onClick={() => rejectClaimRequest(req.id)}
                     >
-                      Reject
+                      Decline
                     </Button>
                   </div>
                 </div>
               );
             })}
           </div>
-        </section>
-      )}
-
-      {/* Active Pickups & Claims */}
-      {acceptedDonations.length > 0 && (
-        <section className="space-y-3 rounded-xl border border-stone-200/90 bg-white p-5 dark:border-zinc-800 dark:bg-[#111513]">
-          <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
-            Active Pickups &amp; Claims ({acceptedDonations.length})
-          </h2>
-          <div className="space-y-3">
-            {acceptedDonations.map((d) => (
-              <div
-                key={d.id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-stone-200/90 bg-stone-50/50 p-4 lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-zinc-900/40"
-              >
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Accepted &amp; Active Pickup
-                  </span>
-                  <p className="mt-2 font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                    {d.foodName}{' '}
-                    <span className="font-normal text-zinc-500 dark:text-zinc-400">
-                      {d.quantity} {d.unit}, {d.category}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    Reserved for: <strong className="text-zinc-800 dark:text-zinc-200">{d.claimedByOrg ?? 'Partner NGO'}</strong>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                    Pickup scheduled: <strong>{formatDateTime(d.collectionDeadline)}</strong>
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<Navigation size={14} />}
-                    onClick={() =>
-                      setTrackingState({
-                        donation: d,
-                        ngoName: d.claimedByOrg,
-                      })
-                    }
-                  >
-                    Track Rider
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="bg-[#122D22] hover:bg-[#1B4131]"
-                    leftIcon={<CheckCircle2 size={14} />}
-                    onClick={() => confirmHandover(d.id)}
-                  >
-                    Confirm Handover
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* All Posted Donations Table */}
-      <section className="overflow-hidden rounded-xl border border-stone-200/90 bg-white dark:border-zinc-800 dark:bg-[#111513]">
-        <div className="space-y-3 border-b border-stone-200/80 bg-[#ECF3EC]/60 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-[Manrope] text-base font-bold text-zinc-900 dark:text-zinc-100">
-                All Posted Donations
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {myDonations.length} total listing{myDonations.length === 1 ? '' : 's'}
-              </p>
-            </div>
-            <div className="relative sm:w-64">
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search food or location..."
-                className="min-h-[36px] w-full rounded-lg border border-stone-200 bg-white pl-8 pr-3 text-xs text-zinc-800 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {(['All', 'Available', 'Claimed', 'Collected'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setStatusFilter(tab)}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  statusFilter === tab
-                    ? 'bg-[#122D22] text-white'
-                    : 'border border-stone-200 bg-white text-zinc-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-stone-200/80 text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <th className="px-5 py-3">Food Item</th>
-                <th className="px-4 py-3">Quantity</th>
-                <th className="px-4 py-3">Deadline</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-zinc-800/80">
-              {filteredDonations.map((d) => {
-                const isActiveClaim =
-                  d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up';
-                const isDone = d.status === 'Collected' || d.status === 'Completed';
-                return (
-                  <tr key={d.id} className="hover:bg-stone-50/70 dark:hover:bg-zinc-900/40">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={d.imageUrl}
-                          alt={d.foodName}
-                          className="h-10 w-10 shrink-0 rounded-lg object-cover bg-stone-100"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-                            {d.foodName}
-                          </p>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {d.category}
-                          </p>
-                        </div>
+        )
+      ) : filteredDonations.length === 0 ? (
+        <EmptyState
+          title="No donations match this view"
+          description="Try switching tabs, clearing your search, or publish a new surplus food listing."
+          action={
+            <Link to="/donor/add">
+              <Button variant="primary" size="sm" leftIcon={<PackagePlus size={15} />}>
+                Add New Donation
+              </Button>
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          {/* Mobile Card View */}
+          <div className="space-y-3 md:hidden">
+            {filteredDonations.map((d) => {
+              const isActiveClaim =
+                d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up';
+              const isDone = d.status === 'Collected' || d.status === 'Completed';
+              return (
+                <div
+                  key={d.id}
+                  className="rounded-xl border border-stone-200/80 bg-white p-4 dark:border-zinc-800 dark:bg-[#111513]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={d.imageUrl}
+                        alt={d.foodName}
+                        className="h-11 w-11 shrink-0 rounded-lg bg-stone-100 object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-sm text-zinc-900 dark:text-zinc-100">
+                          {d.foodName}
+                        </p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {d.quantity} {d.unit} • {d.category}
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                      {d.quantity} {d.unit}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">
-                      {formatDateTime(d.collectionDeadline)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusBadge status={d.status} size="sm" />
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      {isActiveClaim ? (
+                    </div>
+                    <StatusBadge status={d.status} size="sm" />
+                  </div>
+
+                  <p className="mt-2.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    Deadline: <strong className="text-zinc-700 dark:text-zinc-300">{formatDateTime(d.collectionDeadline)}</strong>
+                    {d.claimedByOrg && isActiveClaim && ` • Claimed by ${d.claimedByOrg}`}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {isActiveClaim ? (
+                      <>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => confirmHandover(d.id)}
+                          className="flex-1"
+                          leftIcon={<Phone size={13} />}
+                          onClick={() =>
+                            setTrackingState({ donation: d, ngoName: d.claimedByOrg })
+                          }
+                        >
+                          Contact Rider
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="flex-1 bg-[#166534] hover:bg-[#14532D]"
+                          leftIcon={<CheckCircle2 size={13} />}
+                          onClick={() => setHandoverTarget(d)}
                         >
                           Confirm Handover
                         </Button>
-                      ) : isDone ? (
-                        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                          Completed
-                        </span>
-                      ) : (
-                        <Link
-                          to="/donor/add"
-                          className="text-xs font-semibold text-zinc-700 hover:text-[#166534] dark:text-zinc-300"
-                        >
-                          Edit / View
-                        </Link>
-                      )}
-                    </td>
+                      </>
+                    ) : isDone ? (
+                      <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Handover completed
+                      </span>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={busyId === d.id}
+                        leftIcon={<Trash2 size={13} />}
+                        onClick={() => handleCancel(d.id)}
+                        className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                      >
+                        Cancel Listing
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View */}
+          <section className="hidden overflow-hidden rounded-xl border border-stone-200/80 bg-white md:block dark:border-zinc-800 dark:bg-[#111513]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-stone-200/80 bg-stone-50/70 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+                    <th className="px-5 py-3">Food Item</th>
+                    <th className="px-4 py-3">Quantity</th>
+                    <th className="px-4 py-3">Deadline</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                </thead>
+                <tbody className="divide-y divide-stone-100 dark:divide-zinc-800/80">
+                  {filteredDonations.map((d) => {
+                    const isActiveClaim =
+                      d.status === 'Claimed' || d.status === 'Reserved' || d.status === 'Picked Up';
+                    const isDone = d.status === 'Collected' || d.status === 'Completed';
+                    return (
+                      <tr key={d.id} className="hover:bg-stone-50/60 dark:hover:bg-zinc-900/40">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={d.imageUrl}
+                              alt={d.foodName}
+                              className="h-9 w-9 shrink-0 rounded-lg bg-stone-100 object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+                                {d.foodName}
+                              </p>
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                {d.category}
+                                {d.claimedByOrg && isActiveClaim ? ` • ${d.claimedByOrg}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                          {d.quantity} {d.unit}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">
+                          {formatDateTime(d.collectionDeadline)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <StatusBadge status={d.status} size="sm" />
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          {isActiveClaim ? (
+                            <div className="inline-flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                leftIcon={<Phone size={13} />}
+                                onClick={() =>
+                                  setTrackingState({ donation: d, ngoName: d.claimedByOrg })
+                                }
+                              >
+                                Contact Rider
+                              </Button>
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                className="bg-[#166534] hover:bg-[#14532D]"
+                                leftIcon={<CheckCircle2 size={13} />}
+                                onClick={() => setHandoverTarget(d)}
+                              >
+                                Confirm Handover
+                              </Button>
+                            </div>
+                          ) : isDone ? (
+                            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                              Completed
+                            </span>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              loading={busyId === d.id}
+                              leftIcon={<Trash2 size={13} />}
+                              onClick={() => handleCancel(d.id)}
+                              className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
 
       <RiderTrackingModal
         donation={trackingState?.donation ?? null}
         ngoName={trackingState?.ngoName}
         ngoPhone={trackingState?.ngoPhone}
         onClose={() => setTrackingState(null)}
+      />
+
+      <HandoverOtpModal
+        donation={handoverTarget}
+        onClose={() => setHandoverTarget(null)}
+        onVerify={confirmHandover}
       />
     </div>
   );

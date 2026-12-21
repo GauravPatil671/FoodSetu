@@ -3,7 +3,7 @@ import { CheckCircle2, PackagePlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { DonorDonationsView } from '../../components/donor/DonorDonationsView';
-import { StatCard } from '../../components/ui/StatCard';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 
 export const DonationHistoryPage: React.FC = () => {
@@ -28,37 +28,52 @@ export const DonationHistoryPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[Manrope] text-2xl font-extrabold tracking-tight text-[#202820]">
-            Donation History
-          </h1>
-          <p className="mt-1 text-sm text-[#202820]/65">
-            Archive of surplus food listings successfully collected by partner NGOs.
-          </p>
-        </div>
-        <Link to="/donor/add">
-          <Button variant="primary" leftIcon={<PackagePlus size={17} />}>
-            Add New Donation
-          </Button>
-        </Link>
-      </div>
+      <PageHeader
+        title="Donation History"
+        subtitle="Archive of surplus food listings successfully collected by partner NGOs."
+        actions={
+          <Link to="/donor/add">
+            <Button
+              variant="primary"
+              size="lg"
+              leftIcon={<PackagePlus size={18} />}
+              className="bg-[#166534] hover:bg-[#14532D]"
+            >
+              Add New Donation
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard
-          label="Completed Pickups"
-          value={collectedDonations.length}
-          subtitle="Verified handovers completed"
-          tone="sky"
-          icon={<CheckCircle2 size={22} />}
-        />
-        <StatCard
-          label="Total Units Redistributed"
-          value={totalUnitsShared}
-          subtitle="Combined meals, kg & boxes collected"
-          tone="fresh"
-          icon={<PackagePlus size={22} />}
-        />
+      {/* Compact Archive Summary */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-[#111513]">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400">
+              <CheckCircle2 size={16} />
+            </span>
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              Completed Pickups
+            </span>
+          </div>
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            {collectedDonations.length}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-[#111513]">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#166534] dark:bg-emerald-950/60 dark:text-emerald-400">
+              <PackagePlus size={16} />
+            </span>
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              Total Units Redistributed
+            </span>
+          </div>
+          <span className="font-[Manrope] text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            {totalUnitsShared}
+          </span>
+        </div>
       </div>
 
       <DonorDonationsView

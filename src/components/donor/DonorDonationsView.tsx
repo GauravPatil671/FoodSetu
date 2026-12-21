@@ -120,7 +120,12 @@ export const DonorDonationsView: React.FC<DonorDonationsViewProps> = ({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = donations.filter((item) => {
-      const matchesStatus = statusFilter === 'All' || item.status === statusFilter;
+      const matchesStatus =
+        statusFilter === 'All' ||
+        item.status === statusFilter ||
+        (statusFilter === 'Claimed' &&
+          (item.status === 'Reserved' || item.status === 'Picked Up')) ||
+        (statusFilter === 'Collected' && item.status === 'Completed');
       const matchesQuery =
         !q ||
         item.foodName.toLowerCase().includes(q) ||

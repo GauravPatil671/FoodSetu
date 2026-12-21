@@ -50,6 +50,7 @@ export interface DonationRow {
   ngo_feedback?: string | null;
   target_ngo_id?: string | null;
   target_ngo_name?: string | null;
+  pickup_otp?: string | null;
   created_at: string;
   donor?: Pick<ProfileRow, 'organization_name' | 'organization_type' | 'phone' | 'email'> | null;
   claimer?: Pick<ProfileRow, 'organization_name'> | null;
@@ -138,6 +139,7 @@ export function mapDonationRow(row: DonationRow): FoodDonation {
     ngoFeedback: row.ngo_feedback ?? undefined,
     targetNgoId: row.target_ngo_id ?? undefined,
     targetNgoName: row.target_ngo_name ?? undefined,
+    pickupOtp: row.pickup_otp ?? undefined,
   };
 }
 

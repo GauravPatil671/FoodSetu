@@ -86,6 +86,7 @@ export interface FoodDonation {
   donorFeedback?: string;
   targetNgoId?: string;
   targetNgoName?: string;
+  pickupOtp?: string;
 }
 
 export interface AppNotification {

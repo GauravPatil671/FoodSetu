@@ -1,436 +1,486 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  Crosshair,
+  Building2,
+  Mail,
+  MapPin,
   MessageSquare,
   Phone,
   Send,
-  ShieldAlert,
+  User,
   X,
 } from 'lucide-react';
-import type { FoodDonation } from '../../types';
+import type { AccountType, FoodDonation } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Button } from '../ui/Button';
 
 interface RiderTrackingModalProps {
   donation: FoodDonation | null;
   ngoName?: string;
   ngoPhone?: string;
-  initialView?: 'tracking' | 'chat' | 'issue';
+  initialView?: 'info' | 'chat';
   onClose: () => void;
 }
 
 interface ChatMessage {
   id: string;
-  sender: 'donor' | 'rider';
-  text: string;
-  time: string;
+  senderId: string;
+  senderRole: AccountType;
+  senderName: string;
+  message: string;
+  createdAt: string;
 }
 
-// Pickup & route waypoints in Bengaluru (Indiranagar -> Koramangala)
-const PICKUP_COORDS: [number, number] = [12.9719, 77.6412];
-const ROUTE_POINTS: [number, number][] = [
-  [12.9525, 77.6285],
-  [12.9568, 77.6312],
-  [12.9612, 77.6345],
-  [12.9655, 77.6378],
-  [12.9688, 77.6396],
-  PICKUP_COORDS,
-];
+interface DonationMessageRow {
+  id: string;
+  donation_id: string;
+  sender_id: string;
+  sender_role: AccountType;
+  sender_name: string;
+  message: string;
+  created_at: string;
+}
+
+function mapChatRow(row: DonationMessageRow): ChatMessage {
+  return {
+    id: row.id,
+    senderId: row.sender_id,
+    senderRole: row.sender_role,
+    senderName: row.sender_name,
+    message: row.message,
+    createdAt: row.created_at,
+  };
+}
+
+function getDemoChatKey(donationId: string): string {
+  return `foodsetu_demo_chat_${donationId}`;
+}
+
+function loadDemoChat(donationId: string): ChatMessage[] {
+  try {
+    const raw = localStorage.getItem(getDemoChatKey(donationId));
+    if (raw) {
+      const parsed = JSON.parse(raw) as ChatMessage[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore malformed localStorage
+  }
+  return [];
+}
 
 export const RiderTrackingModal: React.FC<RiderTrackingModalProps> = ({
   donation,
   ngoName,
   ngoPhone,
-  initialView = 'tracking',
+  initialView = 'info',
   onClose,
 }) => {
-  const { addToast } = useApp();
-  const [progress, setProgress] = useState(0); // 0 -> 1 along ROUTE_POINTS
-  const [activeView, setActiveView] = useState<'tracking' | 'chat' | 'issue'>(initialView);
-  const [issueText, setIssueText] = useState('');
+  const { currentUser, registeredUsers, claimRequests, isDatabaseConnected, addToast } = useApp();
+  const [activeView, setActiveView] = useState<'info' | 'chat'>(initialView);
   const [chatInput, setChatInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'm1',
-      sender: 'rider',
-      text: 'Hi! I have left the NGO hub and am on my way to pick up the donation.',
-      time: 'Just now',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const riderMarkerRef = useRef<L.Marker | null>(null);
-
-  const riderName = 'Rohan Deshmukh';
-  const riderPhone = ngoPhone || '+91 98450 77123';
-  const partnerNgo = ngoName || donation?.claimedByOrg || 'Partner NGO';
-
-  const etaMins = Math.max(1, Math.ceil((1 - progress) * 6));
-  const progressPct = Math.min(100, Math.round(15 + progress * 85));
-
-  // Smoothly advance rider along the route every 120ms
-  useEffect(() => {
-    if (!donation) return;
+  // Reset tab when opening a different donation without setState-in-effect
+  const [lastDonationId, setLastDonationId] = useState<string | null>(null);
+  if (donation && donation.id !== lastDonationId) {
+    setLastDonationId(donation.id);
     setActiveView(initialView);
-    setProgress(0);
-    const timer = window.setInterval(() => {
-      setProgress((prev) => (prev < 1 ? Math.min(1, prev + 0.012) : 1));
-    }, 150);
-    return () => window.clearInterval(timer);
-  }, [donation?.id]);
+  }
 
-  // Compute interpolated lat/lng from progress (0..1)
-  const currentRiderCoords: [number, number] = useMemo(() => {
-    const totalSegments = ROUTE_POINTS.length - 1;
-    const scaled = progress * totalSegments;
-    const idx = Math.min(totalSegments - 1, Math.floor(scaled));
-    const t = scaled - idx;
-    const [lat1, lng1] = ROUTE_POINTS[idx];
-    const [lat2, lng2] = ROUTE_POINTS[idx + 1];
-    return [lat1 + (lat2 - lat1) * t, lng1 + (lng2 - lng1) * t];
-  }, [progress]);
+  const donationId = donation?.id ?? null;
 
-  // Initialize Leaflet map
+  // Load initial messages & subscribe to live realtime updates
   useEffect(() => {
-    if (!donation || activeView !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
+    if (!donationId) return;
 
-    const map = L.map(mapContainerRef.current, {
-      center: ROUTE_POINTS[1],
-      zoom: 14,
-      zoomControl: false,
-      attributionControl: false,
-    });
+    if (isSupabaseConfigured && supabase && isDatabaseConnected) {
+      let active = true;
+      setLoadingChat(true);
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-    }).addTo(map);
+      const loadMessages = async () => {
+        const { data, error } = await supabase!
+          .from('donation_messages')
+          .select('*')
+          .eq('donation_id', donationId)
+          .order('created_at', { ascending: true });
 
-    // Route polyline
-    L.polyline(ROUTE_POINTS, {
-      color: '#D97706',
-      weight: 4,
-      opacity: 0.9,
-    }).addTo(map);
+        if (!active) return;
+        setLoadingChat(false);
+        if (!error && Array.isArray(data)) {
+          setMessages((data as DonationMessageRow[]).map(mapChatRow));
+        }
+      };
 
-    // Pickup location marker
-    const pickupIcon = L.divIcon({
-      className: 'foodsetu-pin-wrapper',
-      html: `
-        <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-90%);">
-          <div style="width:28px;height:28px;border-radius:9999px;background:#122D22;border:3px solid #ffffff;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:12px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,0.3);">P</div>
-          <span style="margin-top:2px;border-radius:4px;background:#ffffff;color:#18181b;padding:1px 6px;font-size:10px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,0.18);">PICKUP</span>
-        </div>
-      `,
-      iconSize: [0, 0],
-    });
-    L.marker(PICKUP_COORDS, { icon: pickupIcon }).addTo(map);
+      void loadMessages();
 
-    // Rider marker
-    const riderIcon = L.divIcon({
-      className: 'foodsetu-pin-wrapper',
-      html: `
-        <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
-          <div style="width:32px;height:32px;border-radius:9999px;background:#F59E0B;border:3px solid #ffffff;display:flex;align-items:center;justify-content:center;color:#18181b;font-size:11px;font-weight:800;box-shadow:0 3px 10px rgba(245,158,11,0.5);">RD</div>
-        </div>
-      `,
-      iconSize: [0, 0],
-    });
-    const riderMarker = L.marker(ROUTE_POINTS[0], { icon: riderIcon }).addTo(map);
+      const channel = supabase
+        .channel(`donation-chat-${donationId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'donation_messages',
+            filter: `donation_id=eq.${donationId}`,
+          },
+          (payload) => {
+            const incoming = mapChatRow(payload.new as DonationMessageRow);
+            setMessages((prev) =>
+              prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
+            );
+          }
+        )
+        .subscribe();
 
-    mapRef.current = map;
-    riderMarkerRef.current = riderMarker;
+      return () => {
+        active = false;
+        void supabase!.removeChannel(channel);
+      };
+    }
 
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      riderMarkerRef.current = null;
+    // Demo Mode: load from localStorage & sync across tabs
+    setMessages(loadDemoChat(donationId));
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === getDemoChatKey(donationId)) {
+        setMessages(loadDemoChat(donationId));
+      }
     };
-  }, [donation, activeView]);
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [donationId, isDatabaseConnected]);
 
-  // Move rider marker when currentRiderCoords updates
+  // Auto-scroll to newest message
   useEffect(() => {
-    if (riderMarkerRef.current) {
-      riderMarkerRef.current.setLatLng(currentRiderCoords);
+    if (activeView === 'chat') {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [currentRiderCoords]);
+  }, [messages.length, activeView]);
 
-  const handleRecenter = () => {
-    if (mapRef.current) {
-      mapRef.current.setView(currentRiderCoords, 14, { animate: true });
+  const ngoProfile = useMemo(() => {
+    if (!donation) return null;
+    if (donation.claimedById) {
+      const byId = registeredUsers.find((u) => u.id === donation.claimedById);
+      if (byId) return byId;
     }
-  };
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = chatInput.trim();
-    if (!trimmed) return;
-    const nextMsg: ChatMessage = {
-      id: `m-${Date.now()}`,
-      sender: 'donor',
-      text: trimmed,
-      time: 'Now',
-    };
-    setMessages((prev) => [...prev, nextMsg]);
-    setChatInput('');
-
-    window.setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `m-reply-${Date.now()}`,
-          sender: 'rider',
-          text: 'Got it, thank you! See you at the pickup gate shortly.',
-          time: 'Now',
-        },
-      ]);
-    }, 900);
-  };
-
-  const handleReportIssue = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!issueText.trim()) return;
-    addToast({
-      type: 'info',
-      title: 'Issue reported',
-      message: 'Support and the partner NGO have been notified.',
-    });
-    setIssueText('');
-    setActiveView('tracking');
-  };
-
-  const orderCode = useMemo(
-    () => (donation ? donation.id.toUpperCase() : ''),
-    [donation]
-  );
+    const acceptedReq = claimRequests.find(
+      (r) => r.donationId === donation.id && r.status === 'Accepted'
+    );
+    if (acceptedReq) {
+      return {
+        fullName: undefined,
+        organizationName: acceptedReq.ngoName,
+        phone: acceptedReq.ngoPhone,
+        email: acceptedReq.ngoEmail,
+        location: acceptedReq.ngoLocation,
+      };
+    }
+    return null;
+  }, [donation, registeredUsers, claimRequests]);
 
   if (!donation) return null;
 
+  const isNgoViewer = currentUser?.accountType === 'ngo';
+  const partnerName =
+    ngoProfile?.organizationName || ngoName || donation.claimedByOrg || 'Partner NGO';
+  const partnerPhone =
+    (isNgoViewer ? donation.donorPhone : ngoProfile?.phone || ngoPhone) || '';
+  const partnerEmail =
+    (isNgoViewer ? donation.donorEmail : ngoProfile?.email) || '';
+  const partnerLocation =
+    (isNgoViewer ? donation.pickupLocation : ngoProfile?.location) || '';
+  const contactPerson = isNgoViewer
+    ? donation.donorName
+    : 'fullName' in (ngoProfile ?? {})
+    ? (ngoProfile as { fullName?: string }).fullName
+    : undefined;
+
+  const handleSendChat = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = chatInput.trim();
+    if (!trimmed || !currentUser || sending) return;
+
+    if (isSupabaseConfigured && supabase && isDatabaseConnected) {
+      setSending(true);
+      const { data, error } = await supabase
+        .from('donation_messages')
+        .insert({
+          donation_id: donation.id,
+          sender_id: currentUser.id,
+          sender_role: currentUser.accountType,
+          sender_name: currentUser.organizationName,
+          message: trimmed,
+        })
+        .select('*')
+        .single();
+
+      setSending(false);
+      if (error || !data) {
+        addToast({
+          type: 'error',
+          title: 'Message failed',
+          message: error?.message || 'Ensure supabase/chat_messages.sql has been run.',
+        });
+        return;
+      }
+
+      const mapped = mapChatRow(data as DonationMessageRow);
+      setMessages((prev) =>
+        prev.some((m) => m.id === mapped.id) ? prev : [...prev, mapped]
+      );
+      setChatInput('');
+      return;
+    }
+
+    // Demo Mode persistence
+    const newMsg: ChatMessage = {
+      id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      senderId: currentUser.id,
+      senderRole: currentUser.accountType,
+      senderName: currentUser.organizationName,
+      message: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    setMessages((prev) => {
+      const next = [...prev, newMsg];
+      try {
+        localStorage.setItem(getDemoChatKey(donation.id), JSON.stringify(next));
+      } catch {
+        // ignore storage quota
+      }
+      return next;
+    });
+    setChatInput('');
+  };
+
+  const telHref = partnerPhone ? `tel:${partnerPhone.replace(/\s+/g, '')}` : undefined;
+
   return (
     <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label="Live Rider Tracking"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      aria-labelledby="contact-ngo-title"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F6F7F4] shadow-2xl sm:rounded-3xl dark:bg-[#090B0A]">
-        {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-[#111513]">
-          <div className="flex items-center gap-3">
-            {activeView !== 'tracking' ? (
-              <button
-                type="button"
-                onClick={() => setActiveView('tracking')}
-                aria-label="Back to live tracking"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-stone-100 cursor-pointer dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                <ArrowLeft size={18} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close rider tracking"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-stone-100 cursor-pointer dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                <X size={18} />
-              </button>
-            )}
-            <div>
-              <p className="font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                {activeView === 'chat'
-                  ? `Chat with ${riderName}`
-                  : activeView === 'issue'
-                  ? 'Report Pickup Issue'
-                  : `Pickup #${orderCode}`}
-              </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                {donation.quantity} {donation.unit} • {partnerNgo}
-              </p>
-            </div>
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-[#111513]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-stone-200/80 bg-[#122D22] px-5 py-4 text-white dark:border-zinc-800">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              {isNgoViewer ? 'Donor Contact' : 'NGO Pickup Contact'}
+            </p>
+            <h2 id="contact-ngo-title" className="font-[Manrope] text-base font-bold">
+              {isNgoViewer ? donation.donorName : partnerName}
+            </h2>
           </div>
-
-          {activeView === 'tracking' ? (
-            <button
-              type="button"
-              onClick={() => setActiveView('issue')}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-            >
-              <ShieldAlert size={13} />
-              <span>Report Issue</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-stone-100 cursor-pointer dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <X size={18} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-emerald-100/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        {/* Full-Window View Switcher */}
-        {activeView === 'chat' ? (
-          <div className="flex h-[460px] flex-col bg-white dark:bg-[#111513]">
-            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${
-                    m.sender === 'donor' ? 'items-end' : 'items-start'
-                  }`}
-                >
-                  <span
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                      m.sender === 'donor'
-                        ? 'bg-[#122D22] text-white'
-                        : 'bg-stone-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200'
-                    }`}
-                  >
-                    {m.text}
-                  </span>
-                </div>
-              ))}
+        {/* Tabs */}
+        <div className="flex border-b border-stone-200/80 bg-stone-50/70 px-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+          <button
+            type="button"
+            onClick={() => setActiveView('info')}
+            className={`border-b-2 px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeView === 'info'
+                ? 'border-[#166534] text-[#166534] dark:border-emerald-400 dark:text-emerald-400'
+                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+            }`}
+          >
+            {isNgoViewer ? 'Donor Information' : 'NGO Information'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('chat')}
+            className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeView === 'chat'
+                ? 'border-[#166534] text-[#166534] dark:border-emerald-400 dark:text-emerald-400'
+                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+            }`}
+          >
+            <MessageSquare size={13} />
+            Chat {isNgoViewer ? 'Donor' : 'NGO'}
+            {messages.length > 0 && (
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-[#166534] dark:bg-emerald-950/60 dark:text-emerald-300">
+                {messages.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeView === 'info' ? (
+          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Donation Batch
+              </p>
+              <p className="mt-0.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                {donation.foodName} ({donation.quantity} {donation.unit})
+              </p>
             </div>
+
+            <div className="space-y-2.5 text-sm">
+              <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 p-3 dark:border-zinc-800">
+                <Building2 size={16} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
+                <div>
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                    Organization
+                  </p>
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    {isNgoViewer ? donation.donorName : partnerName}
+                  </p>
+                </div>
+              </div>
+
+              {contactPerson && !isNgoViewer && (
+                <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 p-3 dark:border-zinc-800">
+                  <User size={16} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
+                  <div>
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Contact Person
+                    </p>
+                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      {contactPerson}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 p-3 dark:border-zinc-800">
+                <Phone size={16} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
+                <div>
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                    Phone Number
+                  </p>
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    {partnerPhone || 'Not provided'}
+                  </p>
+                </div>
+              </div>
+
+              {partnerEmail && (
+                <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 p-3 dark:border-zinc-800">
+                  <Mail size={16} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
+                  <div>
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Email
+                    </p>
+                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      {partnerEmail}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {partnerLocation && (
+                <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 p-3 dark:border-zinc-800">
+                  <MapPin size={16} className="mt-0.5 shrink-0 text-[#166534] dark:text-emerald-400" />
+                  <div>
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Location
+                    </p>
+                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      {partnerLocation}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              {telHref ? (
+                <a href={telHref} className="flex-1">
+                  <Button variant="primary" fullWidth leftIcon={<Phone size={15} />}>
+                    Call {isNgoViewer ? 'Donor' : 'NGO'}
+                  </Button>
+                </a>
+              ) : (
+                <Button variant="primary" fullWidth disabled leftIcon={<Phone size={15} />}>
+                  No Phone Available
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                className="flex-1"
+                leftIcon={<MessageSquare size={15} />}
+                onClick={() => setActiveView('chat')}
+              >
+                Chat {isNgoViewer ? 'Donor' : 'NGO'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col p-5" style={{ height: '340px' }}>
+            <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
+              {loadingChat ? (
+                <p className="py-10 text-center text-xs text-zinc-400">
+                  Loading messages...
+                </p>
+              ) : messages.length === 0 ? (
+                <p className="py-10 text-center text-xs text-zinc-400">
+                  No messages yet. Say hello to coordinate pickup!
+                </p>
+              ) : (
+                messages.map((msg) => {
+                  const isMine =
+                    msg.senderId === currentUser?.id ||
+                    msg.senderRole === currentUser?.accountType;
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                    >
+                      <span className="mb-0.5 text-[10px] font-medium text-zinc-400">
+                        {isMine ? 'You' : msg.senderName}
+                      </span>
+                      <div
+                        className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                          isMine
+                            ? 'bg-[#166534] text-white'
+                            : 'bg-stone-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100'
+                        }`}
+                      >
+                        {msg.message}
+                      </div>
+                      <span className="mt-1 text-[10px] text-zinc-400">
+                        {new Date(msg.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={bottomRef} />
+            </div>
+
             <form
-              onSubmit={handleSendMessage}
-              className="flex gap-2 border-t border-stone-200 p-3.5 dark:border-zinc-800"
+              onSubmit={handleSendChat}
+              className="mt-3 flex gap-2 border-t border-stone-200/80 pt-3 dark:border-zinc-800"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Send pickup instructions..."
-                className="flex-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                placeholder={`Message ${isNgoViewer ? donation.donorName : partnerName}...`}
+                className="flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               />
-              <Button type="submit" size="sm" variant="primary" leftIcon={<Send size={13} />}>
+              <Button type="submit" size="sm" loading={sending} leftIcon={<Send size={13} />}>
                 Send
               </Button>
             </form>
           </div>
-        ) : activeView === 'issue' ? (
-          <form
-            onSubmit={handleReportIssue}
-            className="flex h-[460px] flex-col justify-between bg-white p-5 dark:bg-[#111513]"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs font-semibold text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-                <AlertTriangle size={16} />
-                <span>Report an issue with Pickup #{orderCode}</span>
-              </div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Issue Description
-              </label>
-              <textarea
-                rows={6}
-                required
-                value={issueText}
-                onChange={(e) => setIssueText(e.target.value)}
-                placeholder="Describe the issue (e.g., rider delayed, wrong gate, food packaging concern)..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-zinc-900 focus:border-red-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              />
-            </div>
-            <div className="flex gap-2.5 pt-3">
-              <Button type="submit" size="md" variant="danger" className="flex-1">
-                Submit Issue
-              </Button>
-              <Button
-                type="button"
-                size="md"
-                variant="outline"
-                onClick={() => setActiveView('tracking')}
-              >
-                Back
-              </Button>
-            </div>
-          </form>
-        ) : (
-        <div className="flex-1 overflow-y-auto">
-          {/* Live Map */}
-          <div className="relative h-[230px] w-full bg-stone-200 dark:bg-zinc-900">
-            <div ref={mapContainerRef} className="h-full w-full" />
-            <button
-              type="button"
-              onClick={handleRecenter}
-              title="Recenter on rider"
-              className="absolute bottom-3 left-3 z-[400] flex h-9 w-9 items-center justify-center rounded-full bg-white text-amber-600 shadow-md ring-1 ring-black/10 hover:bg-stone-50 cursor-pointer dark:bg-zinc-900"
-            >
-              <Crosshair size={16} />
-            </button>
-          </div>
-
-          {/* Arrival & Progress Sheet */}
-          <div className="space-y-4 p-4">
-            <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-[#111513]">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-[Manrope] text-lg font-extrabold text-zinc-900 dark:text-zinc-50">
-                  {progress >= 1
-                    ? 'Rider has arrived at pickup!'
-                    : `Arriving in ${etaMins} mins`}
-                </p>
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  ON TIME
-                </span>
-              </div>
-
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#166534] to-[#F59E0B] transition-all duration-500"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-
-              <p className="mt-2.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-                Pickup from <strong className="text-zinc-800 dark:text-zinc-200">{donation.pickupLocation}</strong>
-              </p>
-            </div>
-
-            {/* Rider Card */}
-            <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-[#111513]">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#122D22] font-[Manrope] text-sm font-bold text-amber-400">
-                    RD
-                  </div>
-                  <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                    <strong className="text-zinc-900 dark:text-zinc-100">{riderName}</strong> ({partnerNgo}) is on the way to pick up your donation, and will assist over a call if needed.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                <a
-                  href={`tel:${riderPhone.replace(/\s+/g, '')}`}
-                  onClick={() =>
-                    addToast({
-                      type: 'info',
-                      title: 'Calling rider',
-                      message: `Dialing ${riderName} (${riderPhone})...`,
-                    })
-                  }
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#122D22] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B4131]"
-                >
-                  <Phone size={14} />
-                  <span>Call Rider</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('chat')}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-stone-100 cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-                >
-                  <MessageSquare size={14} />
-                  <span>Chat with Rider</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
         )}
       </div>
     </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  CheckCircle2,
   Clock,
   ExternalLink,
   Filter,
@@ -21,7 +22,6 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import {
   FOOD_CATEGORIES,
-  PARTNER_NGOS,
   type PartnerNgoLocation,
 } from '../../data/mockData';
 import type { FoodCategory, FoodDonation } from '../../types';
@@ -77,13 +77,21 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   onMapClick,
   mode = 'ngo',
 }) => {
-  const { donations, requestClaim } = useApp();
+  const { donations, claimRequests, currentUser, partnerNgos, requestClaim } = useApp();
+  const pendingDonationIds = useMemo(() => {
+    if (!currentUser) return new Set<string>();
+    return new Set(
+      claimRequests
+        .filter((r) => r.ngoId === currentUser.id && r.status === 'Pending')
+        .map((r) => r.donationId)
+    );
+  }, [claimRequests, currentUser]);
   const [claimTarget, setClaimTarget] = useState<FoodDonation | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [locationFilter, setLocationFilter] = useState<string>('All');
   const [categoryFilter, setCategoryFilter] = useState<FoodCategory | 'All'>('All');
-  const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
+  const [maxDistanceKm, setMaxDistanceKm] = useState<number>(9999);
   const [showClaimed, setShowClaimed] = useState<boolean>(false);
   const [nowMs] = useState(() => Date.now());
 
@@ -109,22 +117,23 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
         if (showClaimed && (d.status === 'Collected' || d.status === 'Completed')) return false;
         if (categoryFilter !== 'All' && d.category !== categoryFilter) return false;
         if (locationFilter !== 'All' && d.cityArea !== locationFilter) return false;
-        if (d.distanceKm > maxDistanceKm) return false;
+        if (maxDistanceKm < 9999 && d.distanceKm > maxDistanceKm) return false;
         if (!q) return true;
         return (
           d.foodName.toLowerCase().includes(q) ||
           d.donorName.toLowerCase().includes(q) ||
           d.pickupLocation.toLowerCase().includes(q) ||
-          d.cityArea.toLowerCase().includes(q)
+          d.cityArea.toLowerCase().includes(q) ||
+          d.category.toLowerCase().includes(q)
         );
       })
       .sort((a, b) => a.distanceKm - b.distanceKm);
-  }, [donations, showClaimed, categoryFilter, locationFilter, maxDistanceKm, searchQuery]);
+  }, [donations, showClaimed, categoryFilter, locationFilter, maxDistanceKm, searchQuery, nowMs]);
 
   const filteredNgos = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return PARTNER_NGOS.filter((n) => {
-      if (n.distanceKm > maxDistanceKm) return false;
+    return partnerNgos.filter((n) => {
+      if (maxDistanceKm < 9999 && n.distanceKm > maxDistanceKm) return false;
       if (!q) return true;
       return (
         n.name.toLowerCase().includes(q) ||
@@ -133,7 +142,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
         n.focusArea.toLowerCase().includes(q)
       );
     }).sort((a, b) => a.distanceKm - b.distanceKm);
-  }, [maxDistanceKm, searchQuery]);
+  }, [partnerNgos, maxDistanceKm, searchQuery]);
 
   const selectedDonation = useMemo(() => {
     if (!filteredDonations.length) return null;
@@ -382,7 +391,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
             onChange={(e) => setMaxDistanceKm(Number(e.target.value))}
             className="min-h-[40px] rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm font-medium text-zinc-800 focus:border-[#166534] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
           >
-            <option value={10}>Any distance</option>
+            <option value={9999}>Any distance</option>
             <option value={1}>Within 1 km</option>
             <option value={2.5}>Within 2.5 km</option>
             <option value={5}>Within 5 km</option>
@@ -652,14 +661,25 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
 
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {selectedDonation.status === 'Available' && (
-                  <Button
-                    variant="primary"
-                    className="flex-1"
-                    leftIcon={<Sparkles size={16} />}
-                    onClick={() => handleClaim(selectedDonation)}
-                  >
-                    Claim Donation
-                  </Button>
+                  pendingDonationIds.has(selectedDonation.id) ? (
+                    <Button
+                      variant="outline"
+                      className="flex-1 cursor-not-allowed border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      leftIcon={<CheckCircle2 size={16} />}
+                      disabled
+                    >
+                      Requested
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      className="flex-1"
+                      leftIcon={<Sparkles size={16} />}
+                      onClick={() => handleClaim(selectedDonation)}
+                    >
+                      Claim Donation
+                    </Button>
+                  )
                 )}
                 <Link
                   to={`/ngo/donations/${selectedDonation.id}`}
