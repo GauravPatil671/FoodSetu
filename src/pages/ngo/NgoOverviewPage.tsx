@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -14,11 +15,13 @@ import { Button } from '../../components/ui/Button';
 import { DonationCard } from '../../components/ui/DonationCard';
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 import { ClaimConfirmModal } from '../../components/ngo/ClaimConfirmModal';
+import { ReportsModal } from '../../components/ui/ReportsModal';
 import type { FoodDonation } from '../../types';
 
 export const NgoOverviewPage: React.FC = () => {
   const { currentUser, donations, claimRequests, requestClaim } = useApp();
   const [claimTarget, setClaimTarget] = React.useState<FoodDonation | null>(null);
+  const [reportsOpen, setReportsOpen] = React.useState(false);
   const navigate = useNavigate();
 
   const pendingDonationIds = useMemo(() => {
@@ -72,6 +75,13 @@ export const NgoOverviewPage: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <Button
+            variant="outline"
+            leftIcon={<BarChart3 size={16} />}
+            onClick={() => setReportsOpen(true)}
+          >
+            Reports &amp; Stats
+          </Button>
           <Link to="/ngo/claims">
             <Button variant="outline" leftIcon={<ClipboardList size={16} />}>
               My Claims ({stats.pendingCollections} Pending)
@@ -180,6 +190,13 @@ export const NgoOverviewPage: React.FC = () => {
         onSubmit={async (id, qty, note) => {
           await requestClaim(id, qty, note);
         }}
+      />
+
+      <ReportsModal
+        open={reportsOpen}
+        onClose={() => setReportsOpen(false)}
+        donations={donations}
+        title="NGO Rescue Statistics & Report"
       />
     </div>
   );

@@ -155,8 +155,6 @@ export const AddDonationPage: React.FC = () => {
     );
   }
 
-  const activePreviewImage = uploadedPreview || CATEGORY_IMAGES[category];
-
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -393,29 +391,63 @@ export const AddDonationPage: React.FC = () => {
         {/* Food Image Upload Column */}
         <div className="flex flex-col justify-between space-y-5 lg:col-span-5">
           <div>
-            <label htmlFor="food-image-upload" className="block text-sm font-semibold text-[#202820]">
+            <label htmlFor="food-image-upload" className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Food Image Upload
             </label>
-            <p className="mt-0.5 text-xs text-[#202820]/60">
-              Upload a photo of the surplus food, or use the default {category} photo below.
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              Upload a photo of the surplus food (optional).
             </p>
 
-            <div className="mt-3 overflow-hidden rounded-2xl border border-[#202820]/10 bg-[#F8FAF7]">
-              <div className="aspect-[16/10] w-full overflow-hidden">
-                <img
-                  src={activePreviewImage}
-                  alt={foodName || `${category} preview`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="p-4">
+            <div className="mt-3">
+              {uploadedPreview ? (
+                <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    <img
+                      src={uploadedPreview}
+                      alt={foodName || 'Uploaded food preview'}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <ImagePlus size={14} aria-hidden="true" />
+                      {uploadedFileName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadedPreview('');
+                        setUploadedFileName('');
+                      }}
+                      className="font-semibold text-red-600 hover:underline cursor-pointer dark:text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
                 <label
                   htmlFor="food-image-upload"
-                  className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#176B45]/40 bg-white px-4 py-2.5 text-sm font-semibold text-[#176B45] transition-colors hover:bg-[#176B45]/5"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (!file || !file.type.startsWith('image/')) return;
+                    setUploadedFileName(file.name);
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === 'string') {
+                        setUploadedPreview(reader.result);
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="flex aspect-[16/10] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[#8EAAB0] bg-[#D4E2E5] p-6 text-center transition-colors hover:bg-[#C8D9DD] dark:border-zinc-700 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80"
                 >
-                  <Upload size={16} aria-hidden="true" />
-                  <span>{uploadedFileName ? 'Change Uploaded Photo' : 'Upload Food Photo'}</span>
+                  <Upload size={36} strokeWidth={1.75} className="text-[#78969C] dark:text-zinc-400" aria-hidden="true" />
+                  <p className="text-sm text-[#16383E] dark:text-zinc-200">
+                    <span className="font-bold">Choose a file</span> or drag it here.
+                  </p>
                   <input
                     id="food-image-upload"
                     type="file"
@@ -424,26 +456,7 @@ export const AddDonationPage: React.FC = () => {
                     className="sr-only"
                   />
                 </label>
-
-                <div className="mt-2.5 flex items-center justify-between text-xs text-[#202820]/60">
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <ImagePlus size={14} aria-hidden="true" />
-                    {uploadedFileName || `Using ${category} sample image`}
-                  </span>
-                  {uploadedPreview && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUploadedPreview('');
-                        setUploadedFileName('');
-                      }}
-                      className="font-semibold text-[#176B45] hover:underline cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
+              )}
             </div>
           </div>
 

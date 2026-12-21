@@ -18,6 +18,7 @@ import { useApp } from '../../context/AppContext';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ClaimConfirmModal } from '../../components/ngo/ClaimConfirmModal';
 import {
   formatDateTime,
   formatDisplayDate,
@@ -26,10 +27,10 @@ import {
 
 export const DonationDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { donations, claimDonation, isLoading, currentUser } = useApp();
+  const { donations, claimRequests, requestClaim, isLoading, currentUser } = useApp();
   const navigate = useNavigate();
 
-  const [justClaimed, setJustClaimed] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
 
   const donation = donations.find((d) => d.id === id);
 
@@ -51,13 +52,19 @@ export const DonationDetailsPage: React.FC = () => {
 
   const isAvailable = donation.status === 'Available';
   const claimedByCurrentUser = donation.claimedById === currentUser?.id;
+  const hasPendingRequest = Boolean(
+    currentUser &&
+      claimRequests.some(
+        (r) =>
+          r.donationId === donation.id &&
+          r.ngoId === currentUser.id &&
+          r.status === 'Pending'
+      )
+  );
 
-  const handleClaim = async () => {
-    if (!isAvailable) return;
-    const res = await claimDonation(donation.id);
-    if (res.ok) {
-      setJustClaimed(true);
-    }
+  const handleClaim = () => {
+    if (!isAvailable || hasPendingRequest) return;
+    setClaimOpen(true);
   };
 
   return (
@@ -75,7 +82,7 @@ export const DonationDetailsPage: React.FC = () => {
         <StatusBadge status={donation.status} />
       </div>
 
-      {justClaimed && (
+      {hasPendingRequest && (
         <div
           role="status"
           className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:flex-row sm:items-center"
@@ -263,6 +270,14 @@ export const DonationDetailsPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ClaimConfirmModal
+        donation={claimOpen ? donation : null}
+        onClose={() => setClaimOpen(false)}
+        onSubmit={async (donationId, qty, note) => {
+          await requestClaim(donationId, qty, note);
+        }}
+      />
     </div>
   );
 };

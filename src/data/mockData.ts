@@ -322,6 +322,11 @@ export interface PartnerNgoLocation {
   capacityMeals: number;
   activeVolunteers: number;
   focusArea: string;
+  bannerUrl?: string;
+  logoUrl?: string;
+  website?: string;
+  ratingAvg: number;
+  ratingCount: number;
 }
 
 export const PARTNER_NGOS: PartnerNgoLocation[] = [
@@ -335,6 +340,11 @@ export const PARTNER_NGOS: PartnerNgoLocation[] = [
     capacityMeals: 150,
     activeVolunteers: 6,
     focusArea: 'Community Kitchen & Shelter',
+    bannerUrl: '/images/asha-kiran-banner.jpg',
+    logoUrl: '/images/asha-kiran-logo.png',
+    website: 'https://ashakiranfoundation.org',
+    ratingAvg: 4.9,
+    ratingCount: 38,
   },
   {
     id: 'ngo-2',
@@ -346,6 +356,9 @@ export const PARTNER_NGOS: PartnerNgoLocation[] = [
     capacityMeals: 220,
     activeVolunteers: 9,
     focusArea: 'Daily Mid-Day & Evening Meals',
+    website: 'https://sevaannakshetra.org',
+    ratingAvg: 4.7,
+    ratingCount: 29,
   },
   {
     id: 'ngo-3',
@@ -357,6 +370,9 @@ export const PARTNER_NGOS: PartnerNgoLocation[] = [
     capacityMeals: 180,
     activeVolunteers: 12,
     focusArea: 'Zero-Waste Surplus Redistribution',
+    website: 'https://robinhoodarmy.com',
+    ratingAvg: 4.8,
+    ratingCount: 54,
   },
   {
     id: 'ngo-4',
@@ -368,5 +384,8 @@ export const PARTNER_NGOS: PartnerNgoLocation[] = [
     capacityMeals: 90,
     activeVolunteers: 4,
     focusArea: 'Senior Citizen & Orphanage Meals',
+    website: 'https://snehasadancare.org',
+    ratingAvg: 4.6,
+    ratingCount: 19,
   },
 ];
