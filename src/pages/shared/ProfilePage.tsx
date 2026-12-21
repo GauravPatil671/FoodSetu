@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Building2,
@@ -17,27 +17,50 @@ import { Button } from '../../components/ui/Button';
 import { formatDisplayDate, getInitials } from '../../utils/formatters';
 
 export const ProfilePage: React.FC = () => {
-  const { currentUser, updateProfile, isLoading } = useApp();
+  const { currentUser, donations, updateProfile, isLoading } = useApp();
 
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(currentUser?.fullName ?? '');
   const [organizationName, setOrganizationName] = useState(
     currentUser?.organizationName ?? ''
   );
-  const [email, setEmail] = useState(currentUser?.email ?? '');
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
   const [location, setLocation] = useState(currentUser?.location ?? '');
   const [avatarUrl, setAvatarUrl] = useState(currentUser?.avatarUrl ?? '');
   const [error, setError] = useState('');
 
+  const profileStats = useMemo(() => {
+    if (!currentUser) {
+      return { totalUnits: 0, totalListings: 0, completionRate: '0%', activeCount: 0 };
+    }
+    const mine =
+      currentUser.accountType === 'donor'
+        ? donations.filter((d) => d.donorId === currentUser.id)
+        : donations.filter((d) => d.claimedById === currentUser.id);
+    const completed = mine.filter(
+      (d) => d.status === 'Collected' || d.status === 'Completed'
+    );
+    const active = mine.filter(
+      (d) => d.status === 'Available' || d.status === 'Claimed' || d.status === 'Reserved'
+    );
+    const totalUnits = completed.reduce((sum, d) => sum + d.quantity, 0);
+    const rate = mine.length > 0 ? `${Math.round((completed.length / mine.length) * 100)}%` : '0%';
+    return {
+      totalUnits,
+      totalListings: mine.length,
+      completionRate: rate,
+      activeCount: active.length,
+    };
+  }, [currentUser, donations]);
+
   if (!currentUser) return null;
 
   const isDonor = currentUser.accountType === 'donor';
+  const isAdmin = currentUser.accountType === 'admin';
 
   const startEditing = () => {
     setFullName(currentUser.fullName);
     setOrganizationName(currentUser.organizationName);
-    setEmail(currentUser.email);
     setPhone(currentUser.phone);
     setLocation(currentUser.location);
     setAvatarUrl(currentUser.avatarUrl);
@@ -62,7 +85,6 @@ export const ProfilePage: React.FC = () => {
     if (
       !fullName.trim() ||
       !organizationName.trim() ||
-      !email.trim() ||
       !phone.trim() ||
       !location.trim()
     ) {
@@ -73,7 +95,6 @@ export const ProfilePage: React.FC = () => {
     await updateProfile({
       fullName: fullName.trim(),
       organizationName: organizationName.trim(),
-      email: email.trim(),
       phone: phone.trim(),
       location: location.trim(),
       avatarUrl,
@@ -81,7 +102,9 @@ export const ProfilePage: React.FC = () => {
     setIsEditing(false);
   };
 
-  const credentials = isDonor
+  const credentials = isAdmin
+    ? ['Platform Administrator', 'Full Console Access']
+    : isDonor
     ? ['Verified Donor', 'FSSAI Compliant', 'Zero-Waste Partner']
     : ['Verified NGO Credential', 'FCRA Compliant', 'Tax Exempt 80G'];
 
@@ -167,26 +190,26 @@ export const ProfilePage: React.FC = () => {
       {/* 4-Column KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl bg-[#E88D2A] p-4 text-zinc-950">
-          <p className="font-[Manrope] text-2xl font-extrabold">24,850 kg</p>
-          <p className="mt-1 text-xs font-bold">Total Food Rescued</p>
-          <p className="text-[11px] opacity-80">62,120+ Meals Served</p>
+          <p className="font-[Manrope] text-2xl font-extrabold">{profileStats.totalUnits}</p>
+          <p className="mt-1 text-xs font-bold">Total Units Rescued</p>
+          <p className="text-[11px] opacity-80">From completed handovers</p>
         </div>
         <div className="rounded-xl border border-stone-200/80 bg-[#DDE3DC] p-4 text-zinc-900 dark:border-zinc-800 dark:bg-[#19211B] dark:text-zinc-100">
-          <p className="font-[Manrope] text-2xl font-extrabold">98.4%</p>
+          <p className="font-[Manrope] text-2xl font-extrabold">{profileStats.completionRate}</p>
           <p className="mt-1 text-xs font-bold">Collection Completion</p>
-          <p className="text-[11px] opacity-70">+2.1% this month</p>
+          <p className="text-[11px] opacity-70">Based on your activity</p>
         </div>
         <div className="rounded-xl bg-[#122D22] p-4 text-white">
-          <p className="font-[Manrope] text-2xl font-extrabold">2</p>
-          <p className="mt-1 text-xs font-bold">Designated Vans</p>
-          <p className="text-[11px] text-emerald-200/80">Active Fleet &amp; Logistics</p>
+          <p className="font-[Manrope] text-2xl font-extrabold">{profileStats.activeCount}</p>
+          <p className="mt-1 text-xs font-bold">Active Listings</p>
+          <p className="text-[11px] text-emerald-200/80">Available or awaiting pickup</p>
         </div>
         <div className="rounded-xl border border-stone-200/80 bg-[#DDE3DC] p-4 text-zinc-900 dark:border-zinc-800 dark:bg-[#19211B] dark:text-zinc-100">
-          <p className="font-[Manrope] text-2xl font-extrabold">12</p>
+          <p className="font-[Manrope] text-2xl font-extrabold">{profileStats.totalListings}</p>
           <p className="mt-1 text-xs font-bold">
-            {isDonor ? 'Partner NGOs' : 'Partner Donors'}
+            {isDonor ? 'Total Donations' : 'Total Claims'}
           </p>
-          <p className="text-[11px] opacity-70">Regular Daily Sources</p>
+          <p className="text-[11px] opacity-70">All-time records</p>
         </div>
       </div>
 
@@ -233,13 +256,13 @@ export const ProfilePage: React.FC = () => {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                      Email
+                      Email (Account ID)
                     </label>
                     <input
                       type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      value={currentUser.email}
+                      disabled
+                      className="w-full cursor-not-allowed rounded-lg border border-stone-200 bg-stone-100 px-3 py-2 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
                     />
                   </div>
                   <div>
@@ -317,7 +340,7 @@ export const ProfilePage: React.FC = () => {
                   icon: <MapPin size={16} />,
                   label: 'Primary Facility Location',
                   value: currentUser.location,
-                  sub: 'Bengaluru Urban Zone',
+                  sub: 'Mumbai Metropolitan Zone',
                 },
               ].map((row) => (
                 <div

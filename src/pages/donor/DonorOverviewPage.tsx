@@ -22,6 +22,7 @@ export const DonorOverviewPage: React.FC = () => {
     submitFeedback,
     markCollected,
     cancelDonation,
+    updateDonation,
   } = useApp();
   const navigate = useNavigate();
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
@@ -232,6 +233,7 @@ export const DonorOverviewPage: React.FC = () => {
         subtitle="Filter by status or search your listed surplus food items."
         onMarkCollected={markCollected}
         onCancelDonation={cancelDonation}
+        onUpdateDonation={updateDonation}
       />
     </div>
   );

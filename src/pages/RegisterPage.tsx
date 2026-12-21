@@ -253,7 +253,7 @@ export const RegisterPage: React.FC = () => {
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Indiranagar 100ft Road, Bengaluru"
+                  placeholder="Linking Road, Bandra West, Mumbai"
                   className="min-h-[40px] w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 {errors.location && (

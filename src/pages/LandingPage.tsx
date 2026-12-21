@@ -62,7 +62,7 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-amber-200 backdrop-blur-xs">
                   <Leaf size={13} aria-hidden="true" />
-                  <span>Bengaluru Surplus Food Network</span>
+                  <span>Mumbai Surplus Food Network</span>
                 </div>
 
                 <h1 className="mt-5 font-[Manrope] text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">

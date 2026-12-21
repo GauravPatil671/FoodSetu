@@ -13,7 +13,9 @@ export const DonationHistoryPage: React.FC = () => {
     () =>
       currentUser
         ? donations.filter(
-            (d) => d.donorId === currentUser.id && d.status === 'Collected'
+            (d) =>
+              d.donorId === currentUser.id &&
+              (d.status === 'Collected' || d.status === 'Completed')
           )
         : [],
     [donations, currentUser]

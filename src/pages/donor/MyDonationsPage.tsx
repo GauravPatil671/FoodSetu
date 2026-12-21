@@ -14,6 +14,7 @@ export const MyDonationsPage: React.FC = () => {
     rejectClaimRequest,
     markCollected,
     cancelDonation,
+    updateDonation,
   } = useApp();
 
   const myDonations = useMemo(
@@ -134,6 +135,7 @@ export const MyDonationsPage: React.FC = () => {
         subtitle={`${myDonations.length} total listing${myDonations.length === 1 ? '' : 's'}`}
         onMarkCollected={markCollected}
         onCancelDonation={cancelDonation}
+        onUpdateDonation={updateDonation}
       />
     </div>
   );

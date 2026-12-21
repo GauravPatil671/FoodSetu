@@ -19,7 +19,7 @@ interface DonationFormErrors {
 const getTodayDate = () => new Date().toISOString().slice(0, 10);
 
 export const AddDonationPage: React.FC = () => {
-  const { currentUser, addDonation, isLoading } = useApp();
+  const { currentUser, addDonation, addToast, isLoading } = useApp();
   const navigate = useNavigate();
 
   const [today] = useState(getTodayDate);
@@ -42,6 +42,19 @@ export const AddDonationPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
+      addToast({
+        type: 'error',
+        title: 'Invalid file type',
+        message: 'Please select an image file (JPG, PNG, or WebP).',
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      addToast({
+        type: 'error',
+        title: 'Image too large',
+        message: 'Please upload an image smaller than 5 MB.',
+      });
       return;
     }
     setUploadedFileName(file.name);
@@ -69,7 +82,11 @@ export const AddDonationPage: React.FC = () => {
     if (!prepDate) next.prepDate = 'Select preparation date.';
     if (!prepTime) next.prepTime = 'Select preparation time.';
     if (!pickupLocation.trim()) next.pickupLocation = 'Enter the complete pickup address.';
-    if (!collectionDeadline) next.collectionDeadline = 'Select a collection deadline date and time.';
+    if (!collectionDeadline) {
+      next.collectionDeadline = 'Select a collection deadline date and time.';
+    } else if (Number.isNaN(new Date(collectionDeadline).getTime()) || new Date(collectionDeadline).getTime() <= Date.now()) {
+      next.collectionDeadline = 'Collection deadline must be in the future.';
+    }
     return next;
   };
 
@@ -113,7 +130,7 @@ export const AddDonationPage: React.FC = () => {
     setUnit('Meals');
     setPrepDate(today);
     setPrepTime('13:30');
-    setPickupLocation(currentUser?.location || '42, 100ft Road, Indiranagar, Bengaluru');
+    setPickupLocation(currentUser?.location || '42, Linking Road, Bandra West, Mumbai');
     setCollectionDeadline(`${today}T20:30`);
     setErrors({});
   };

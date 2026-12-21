@@ -121,7 +121,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="flex items-center gap-2 text-xs text-[#202820]/60">
                 <MapPin size={14} aria-hidden="true" />
-                <span>Bengaluru, India (Demo Hub)</span>
+                <span>Mumbai, India (Demo Hub)</span>
               </li>
             </ul>
           </div>

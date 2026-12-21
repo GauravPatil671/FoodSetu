@@ -18,7 +18,7 @@ import { useApp } from '../context/AppContext';
 import type { AccountType } from '../types';
 
 export const LoginPage: React.FC = () => {
-  const { login, demoLogin, isLoading, addToast } = useApp();
+  const { login, demoLogin, resetPassword, isLoading } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,6 +36,7 @@ export const LoginPage: React.FC = () => {
     if (requestedFrom && requestedFrom.startsWith(`/${role}`)) {
       return requestedFrom;
     }
+    if (role === 'admin') return '/admin';
     return role === 'donor' ? '/donor' : '/ngo';
   };
 
@@ -67,14 +68,12 @@ export const LoginPage: React.FC = () => {
     navigate(redirectForUser(user.accountType), { replace: true });
   };
 
-  const handleForgotSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleForgotSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setResetSent(true);
-    addToast({
-      type: 'info',
-      title: 'Reset instructions simulated',
-      message: `Password reset link prepared for ${resetEmail}.`,
-    });
+    const res = await resetPassword(resetEmail);
+    if (res.ok) {
+      setResetSent(true);
+    }
   };
 
   return (

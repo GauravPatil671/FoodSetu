@@ -14,7 +14,9 @@ export const CollectionHistoryPage: React.FC = () => {
   const collectedList = useMemo(() => {
     if (!currentUser) return [];
     return donations.filter(
-      (d) => d.claimedById === currentUser.id && d.status === 'Collected'
+      (d) =>
+        d.claimedById === currentUser.id &&
+        (d.status === 'Collected' || d.status === 'Completed')
     );
   }, [donations, currentUser]);
 

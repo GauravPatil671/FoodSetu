@@ -33,10 +33,10 @@ interface LiveFoodRescueMapProps {
   mode?: 'ngo' | 'donor';
 }
 
-// Bengaluru hub coordinates (Koramangala / Indiranagar)
+// Mumbai hub coordinates (Bandra / Andheri)
 const HUB_COORDS: Record<'ngo' | 'donor', [number, number]> = {
-  ngo: [12.9352, 77.6245], // Asha Kiran Foundation, Koramangala 4th Block
-  donor: [12.9719, 77.6412], // Annapurna Heritage Kitchen, Indiranagar 100ft Rd
+  ngo: [19.0596, 72.8295], // Asha Kiran Foundation, Bandra West
+  donor: [19.1136, 72.8697], // Annapurna Heritage Kitchen, Andheri East
 };
 
 function formatDistance(distanceKm: number): string {
@@ -120,10 +120,10 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: hubCoords,
+      center: HUB_COORDS.ngo,
       zoom: 13,
       zoomControl: true,
-      attributionControl: false,
+      attributionControl: true,
     });
 
     const markersLayer = L.layerGroup().addTo(map);
@@ -158,6 +158,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
 
     tileLayerRef.current = L.tileLayer(tileUrl, {
       maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
   }, []);
 
@@ -345,7 +346,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Real Interactive Leaflet Map */}
         <div
-          className={`relative overflow-hidden rounded-xl border border-stone-200/90 bg-stone-100 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900 ${
+          className={`relative isolate overflow-hidden rounded-xl border border-stone-200/90 bg-stone-100 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900 ${
             compact ? 'h-[300px] sm:h-[400px]' : 'h-[340px] sm:h-[500px]'
           }`}
         >
