@@ -18,7 +18,6 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import {
   FOOD_CATEGORIES,
-  PARTNER_NGOS,
   type PartnerNgoLocation,
 } from '../../data/mockData';
 import type { FoodCategory, FoodDonation } from '../../types';
@@ -71,7 +70,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   onMapClick,
   mode = 'ngo',
 }) => {
-  const { donations, requestClaim } = useApp();
+  const { donations, requestClaim, partnerNgos } = useApp();
   const [claimTarget, setClaimTarget] = useState<FoodDonation | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<FoodCategory | 'All'>('All');
@@ -96,10 +95,10 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   }, [donations, showClaimed, categoryFilter, maxDistanceKm]);
 
   const filteredNgos = useMemo(() => {
-    return PARTNER_NGOS.filter((n) => n.distanceKm <= maxDistanceKm).sort(
-      (a, b) => a.distanceKm - b.distanceKm
-    );
-  }, [maxDistanceKm]);
+    return partnerNgos
+      .filter((n) => n.distanceKm <= maxDistanceKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+  }, [partnerNgos, maxDistanceKm]);
 
   const selectedDonation = useMemo(() => {
     if (!filteredDonations.length) return null;

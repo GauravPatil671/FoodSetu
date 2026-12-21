@@ -2,22 +2,21 @@ import React, { useMemo } from 'react';
 import { MapPin, Search, Sparkles, Users, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { PARTNER_NGOS } from '../../data/mockData';
 import { LiveFoodRescueMap } from '../../components/ngo/LiveFoodRescueMap';
 import { Button } from '../../components/ui/Button';
 
 export const LiveRescueMapPage: React.FC = () => {
-  const { donations, currentUser } = useApp();
+  const { donations, currentUser, partnerNgos } = useApp();
   const isDonor = currentUser?.accountType === 'donor';
 
   const summary = useMemo(() => {
     if (isDonor) {
-      const totalCapacity = PARTNER_NGOS.reduce((acc, n) => acc + n.capacityMeals, 0);
-      const nearest = PARTNER_NGOS.length
-        ? Math.min(...PARTNER_NGOS.map((n) => n.distanceKm))
+      const totalCapacity = partnerNgos.reduce((acc, n) => acc + n.capacityMeals, 0);
+      const nearest = partnerNgos.length
+        ? Math.min(...partnerNgos.map((n) => n.distanceKm))
         : null;
       return {
-        primaryCount: PARTNER_NGOS.length,
+        primaryCount: partnerNgos.length,
         primaryLabel: 'partner NGOs',
         secondaryCount: totalCapacity,
         secondaryLabel: 'meals capacity',
@@ -48,7 +47,7 @@ export const LiveRescueMapPage: React.FC = () => {
           ? `${Math.round(nearest * 1000)} m`
           : `${nearest.toFixed(1)} km`,
     };
-  }, [donations, isDonor]);
+  }, [donations, isDonor, partnerNgos]);
 
   return (
     <div className="space-y-6">
