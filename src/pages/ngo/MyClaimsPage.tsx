@@ -13,7 +13,9 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { RiderTrackingModal } from '../../components/donor/RiderTrackingModal';
 import { formatDateTime } from '../../utils/formatters';
+import type { FoodDonation } from '../../types';
 
 export const MyClaimsPage: React.FC = () => {
   const {
@@ -30,6 +32,7 @@ export const MyClaimsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
+  const [chatOffer, setChatOffer] = useState<FoodDonation | null>(null);
 
   const myPendingRequests = useMemo(() => {
     if (!currentUser) return [];
@@ -245,7 +248,10 @@ export const MyClaimsPage: React.FC = () => {
                     variant="primary"
                     size="sm"
                     className="flex-1"
-                    onClick={() => acceptDirectOffer(offer.id)}
+                    onClick={async () => {
+                      await acceptDirectOffer(offer.id);
+                      setChatOffer(offer);
+                    }}
                   >
                     Accept
                   </Button>
@@ -465,6 +471,14 @@ export const MyClaimsPage: React.FC = () => {
           })}
         </div>
       )}
+
+      <RiderTrackingModal
+        donation={chatOffer}
+        ngoName={currentUser?.organizationName}
+        ngoPhone={currentUser?.phone}
+        initialView="chat"
+        onClose={() => setChatOffer(null)}
+      />
     </div>
   );
 };

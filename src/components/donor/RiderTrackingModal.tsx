@@ -19,6 +19,7 @@ interface RiderTrackingModalProps {
   donation: FoodDonation | null;
   ngoName?: string;
   ngoPhone?: string;
+  initialView?: 'tracking' | 'chat' | 'issue';
   onClose: () => void;
 }
 
@@ -44,11 +45,12 @@ export const RiderTrackingModal: React.FC<RiderTrackingModalProps> = ({
   donation,
   ngoName,
   ngoPhone,
+  initialView = 'tracking',
   onClose,
 }) => {
   const { addToast } = useApp();
   const [progress, setProgress] = useState(0); // 0 -> 1 along ROUTE_POINTS
-  const [activeView, setActiveView] = useState<'tracking' | 'chat' | 'issue'>('tracking');
+  const [activeView, setActiveView] = useState<'tracking' | 'chat' | 'issue'>(initialView);
   const [issueText, setIssueText] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -74,6 +76,7 @@ export const RiderTrackingModal: React.FC<RiderTrackingModalProps> = ({
   // Smoothly advance rider along the route every 120ms
   useEffect(() => {
     if (!donation) return;
+    setActiveView(initialView);
     setProgress(0);
     const timer = window.setInterval(() => {
       setProgress((prev) => (prev < 1 ? Math.min(1, prev + 0.012) : 1));

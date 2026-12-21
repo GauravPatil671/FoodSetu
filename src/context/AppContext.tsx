@@ -148,6 +148,43 @@ const CLAIM_REQUEST_SELECT = `
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const INITIAL_CLAIM_REQUESTS: ClaimRequest[] = [
+  {
+    id: 'req-demo-1',
+    donationId: 'don-101',
+    ngoId: 'user-ngo-1',
+    ngoName: 'Asha Kiran Foundation',
+    ngoPhone: '+91 99012 74520',
+    ngoEmail: 'aarav@ashakiran.example',
+    ngoLocation: 'Koramangala 4th Block, Bengaluru',
+    requestedQuantity: 65,
+    note: 'Our volunteer van can arrive within 30 minutes.',
+    status: 'Pending',
+    createdAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+  },
+];
+
+const INITIAL_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'notif-demo-donor-1',
+    role: 'donor',
+    title: 'New Claim Request',
+    message:
+      'Asha Kiran Foundation requested 65 Meals of Vegetable Pulao, Dal Tadka & Rotis.',
+    read: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+  },
+  {
+    id: 'notif-demo-ngo-1',
+    role: 'ngo',
+    title: 'New Surplus Nearby',
+    message:
+      'Annapurna Heritage Kitchen posted 65 Meals of Vegetable Pulao, Dal Tadka & Rotis.',
+    read: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+  },
+];
+
 function loadInitialState(): PersistedState {
   if (isSupabaseConfigured) {
     return {
@@ -168,6 +205,14 @@ function loadInitialState(): PersistedState {
             Array.isArray(parsed.registeredUsers) && parsed.registeredUsers.length > 0
               ? parsed.registeredUsers
               : [DEMO_USERS.donor, DEMO_USERS.ngo],
+          claimRequests:
+            Array.isArray(parsed.claimRequests) && parsed.claimRequests.length > 0
+              ? parsed.claimRequests
+              : INITIAL_CLAIM_REQUESTS,
+          notifications:
+            Array.isArray(parsed.notifications) && parsed.notifications.length > 0
+              ? parsed.notifications
+              : INITIAL_NOTIFICATIONS,
         };
       }
     }
@@ -178,6 +223,8 @@ function loadInitialState(): PersistedState {
     currentUser: null,
     donations: INITIAL_DONATIONS,
     registeredUsers: [DEMO_USERS.donor, DEMO_USERS.ngo],
+    claimRequests: INITIAL_CLAIM_REQUESTS,
+    notifications: INITIAL_NOTIFICATIONS,
   };
 }
 
