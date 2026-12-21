@@ -4,14 +4,18 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Info,
   Mail,
   MapPin,
+  Maximize2,
   Package,
   Phone,
   ShieldCheck,
   Tag,
+  X,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -31,6 +35,8 @@ export const DonationDetailsPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [claimOpen, setClaimOpen] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const donation = donations.find((d) => d.id === id);
 
@@ -109,15 +115,85 @@ export const DonationDetailsPage: React.FC = () => {
       )}
 
       <div className="grid gap-7 lg:grid-cols-12">
-        {/* Left column: Image & Description */}
+        {/* Left column: Image Gallery & Description */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="overflow-hidden rounded-3xl bg-white p-3 shadow-xs ring-1 ring-[#202820]/8">
-            <img
-              src={donation.imageUrl}
-              alt={donation.foodName}
-              className="aspect-[16/10] w-full rounded-2xl object-cover"
-            />
-          </div>
+          {(() => {
+            const images =
+              donation.imageUrls && donation.imageUrls.length > 0
+                ? donation.imageUrls
+                : [donation.imageUrl];
+            const currentImg = images[activeImageIdx] ?? images[0];
+            return (
+              <div className="overflow-hidden rounded-3xl bg-white p-3 shadow-xs ring-1 ring-[#202820]/8 dark:bg-[#111513] dark:ring-zinc-800">
+                <div className="relative">
+                  <img
+                    src={currentImg}
+                    alt={donation.foodName}
+                    onClick={() => setLightboxOpen(true)}
+                    className="aspect-[16/10] w-full cursor-zoom-in rounded-2xl object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    aria-label="View full image"
+                    className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm backdrop-blur-xs transition-colors hover:bg-black/80 cursor-pointer"
+                  >
+                    <Maximize2 size={13} />
+                    <span>View Full</span>
+                  </button>
+                  {images.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous image"
+                        onClick={() =>
+                          setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
+                        }
+                        className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-sm backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+                      >
+                        <ChevronLeft size={20} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next image"
+                        onClick={() =>
+                          setActiveImageIdx((prev) => (prev + 1) % images.length)
+                        }
+                        className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-sm backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+                      >
+                        <ChevronRight size={20} />
+                      </button>
+                      <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-xs">
+                        {activeImageIdx + 1} / {images.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+                {images.length > 1 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                    {images.map((imgUrl, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveImageIdx(idx)}
+                        className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all cursor-pointer ${
+                          idx === activeImageIdx
+                            ? 'border-[#166534] ring-2 ring-[#166534]/30'
+                            : 'border-transparent opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${donation.foodName} ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="rounded-3xl bg-white p-6 shadow-xs ring-1 ring-[#202820]/8 sm:p-7">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -278,6 +354,66 @@ export const DonationDetailsPage: React.FC = () => {
           await requestClaim(donationId, qty, note);
         }}
       />
+
+      {lightboxOpen && (() => {
+        const images =
+          donation.imageUrls && donation.imageUrls.length > 0
+            ? donation.imageUrls
+            : [donation.imageUrl];
+        const currentImg = images[activeImageIdx] ?? images[0];
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Full image preview"
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xs"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close full image"
+              className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length);
+                  }}
+                  className="absolute left-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIdx((prev) => (prev + 1) % images.length);
+                  }}
+                  className="absolute right-4 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+
+            <img
+              src={currentImg}
+              alt={donation.foodName}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 };

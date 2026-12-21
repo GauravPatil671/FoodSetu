@@ -93,19 +93,19 @@ export const MyClaimsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Pickup Timeline & Status Stepper */}
-      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 dark:border-zinc-800 dark:bg-[#111513]">
+      <div className="rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-[Manrope] text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="font-[Manrope] text-sm font-bold text-white">
             Pickup Timeline &amp; Status
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-stone-100 px-2.5 py-1 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+            <span className="rounded-full bg-white/15 px-2.5 py-1 text-white">
               Total: {counts.total} Batches
             </span>
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800 border border-amber-200/70 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/40">
+            <span className="rounded-full bg-amber-400/20 px-2.5 py-1 text-amber-200 border border-amber-300/30">
               • {counts.claimed} Pending
             </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 border border-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/40">
+            <span className="rounded-full bg-emerald-400/20 px-2.5 py-1 text-emerald-200 border border-emerald-300/30">
               • {counts.collected} Collected
             </span>
           </div>
@@ -124,25 +124,25 @@ export const MyClaimsPage: React.FC = () => {
               {i < 4 && (
                 <div
                   className={`absolute left-1/2 top-3 h-0.5 w-full ${
-                    step.done ? 'bg-amber-500' : 'bg-stone-200 dark:bg-zinc-800'
+                    step.done ? 'bg-amber-400' : 'bg-white/20'
                   }`}
                 />
               )}
               <div
                 className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 text-[10px] font-bold ${
                   step.active
-                    ? 'border-amber-500 bg-amber-500 text-white ring-4 ring-amber-500/20'
+                    ? 'border-amber-400 bg-amber-400 text-zinc-950 ring-4 ring-amber-400/25'
                     : step.done
-                    ? 'border-amber-500 bg-white text-amber-600 dark:bg-zinc-900'
-                    : 'border-stone-300 bg-white text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900'
+                    ? 'border-amber-400 bg-[#122D22] text-amber-300'
+                    : 'border-white/30 bg-[#122D22] text-white/60'
                 }`}
               >
                 {step.done ? <Check size={12} /> : null}
               </div>
-              <p className="mt-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <p className="mt-2 text-xs font-semibold text-white">
                 {step.label}
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <p className="text-[11px] text-emerald-100/75">
                 {step.sub}
               </p>
             </div>

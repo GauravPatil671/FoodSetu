@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { CheckCircle2, PackageCheck, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { StatCard } from '../../components/ui/StatCard';
 import { DonationCard } from '../../components/ui/DonationCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
@@ -44,20 +43,39 @@ export const CollectionHistoryPage: React.FC = () => {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard
-          label="Completed Collections"
-          value={collectedList.length}
-          subtitle="Verified pickups finished"
-          tone="sky"
-          icon={<CheckCircle2 size={22} />}
-        />
-        <StatCard
-          label="Total Food Units Collected"
-          value={totalUnits}
-          subtitle="Meals, kg & boxes distributed"
-          tone="fresh"
-          icon={<PackageCheck size={22} />}
-        />
+        <div className="rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-amber-300">
+              <CheckCircle2 size={20} />
+            </span>
+            <p className="text-xs font-semibold text-emerald-100/90">
+              Completed Collections
+            </p>
+          </div>
+          <p className="mt-2.5 font-[Manrope] text-3xl font-bold tracking-tight text-white">
+            {collectedList.length}
+          </p>
+          <p className="mt-0.5 text-xs text-emerald-100/80">
+            Verified pickups finished
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-amber-300">
+              <PackageCheck size={20} />
+            </span>
+            <p className="text-xs font-semibold text-emerald-100/90">
+              Total Food Units Collected
+            </p>
+          </div>
+          <p className="mt-2.5 font-[Manrope] text-3xl font-bold tracking-tight text-white">
+            {totalUnits}
+          </p>
+          <p className="mt-0.5 text-xs text-emerald-100/80">
+            Meals, kg &amp; boxes distributed
+          </p>
+        </div>
       </div>
 
       {collectedList.length === 0 ? (

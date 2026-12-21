@@ -1,5 +1,7 @@
 export type AccountType = 'donor' | 'ngo' | 'admin';
 
+export type VegType = 'Vegetarian' | 'Non-Vegetarian' | 'Vegan';
+
 export type FoodCategory =
   | 'Prepared Meals'
   | 'Bakery'
@@ -67,6 +69,8 @@ export interface FoodDonation {
   cityArea: string;
   collectionDeadline: string;
   imageUrl: string;
+  imageUrls?: string[];
+  vegType?: VegType;
   status: DonationStatus;
   createdAt: string;
   distanceKm: number;

@@ -50,17 +50,19 @@ function formatDistance(distanceKm: number): string {
   return `${distanceKm.toFixed(1)} km away`;
 }
 
-// Deterministic realistic lat/lng around the hub based on distanceKm (independent of filter index)
+// Deterministic scattered lat/lng around the hub based on distanceKm (independent of filter index)
 function getCoordinates(
   id: string,
   distanceKm: number,
   hub: [number, number]
 ): [number, number] {
-  let hash = 0;
+  let hash = 2166136261;
   for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) % 360;
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  const angleRad = (hash * Math.PI) / 180;
+  const angleDeg = ((hash >>> 0) * 137.508) % 360;
+  const angleRad = (angleDeg * Math.PI) / 180;
   // ~111 km per degree latitude
   const latOffset = (distanceKm / 111) * Math.sin(angleRad);
   const lngOffset =

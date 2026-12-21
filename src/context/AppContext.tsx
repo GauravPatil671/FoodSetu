@@ -7,6 +7,7 @@ import type {
   FoodDonation,
   ToastNotification,
   UserProfile,
+  VegType,
 } from '../types';
 import {
   CATEGORY_IMAGES,
@@ -55,6 +56,8 @@ interface AddDonationPayload {
   pickupLocation: string;
   collectionDeadline: string;
   imageUrl?: string;
+  imageUrls?: string[];
+  vegType?: VegType;
   targetNgoId?: string;
   targetNgoName?: string;
 }
@@ -822,6 +825,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cityArea,
       collectionDeadline: payload.collectionDeadline,
       imageUrl: payload.imageUrl || CATEGORY_IMAGES[payload.category],
+      imageUrls: payload.imageUrls,
+      vegType: payload.vegType,
       status: 'Available',
       createdAt: new Date().toISOString(),
       distanceKm: Number((1.2 + Math.random() * 4.5).toFixed(1)),

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ImagePlus, Sparkles, Upload } from 'lucide-react';
+import { CheckCircle2, Sparkles, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { CATEGORY_IMAGES, FOOD_CATEGORIES, QUANTITY_UNITS } from '../../data/mockData';
-import type { FoodCategory } from '../../types';
+import type { FoodCategory, VegType } from '../../types';
 import { Button } from '../../components/ui/Button';
 
 interface DonationFormErrors {
@@ -27,44 +27,50 @@ export const AddDonationPage: React.FC = () => {
   const [foodName, setFoodName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<FoodCategory>('Prepared Meals');
+  const [vegType, setVegType] = useState<VegType>('Vegetarian');
   const [quantity, setQuantity] = useState('30');
   const [unit, setUnit] = useState('Meals');
   const [prepDate, setPrepDate] = useState(today);
   const [prepTime, setPrepTime] = useState('13:00');
   const [pickupLocation, setPickupLocation] = useState(currentUser?.location ?? '');
   const [collectionDeadline, setCollectionDeadline] = useState(`${today}T20:00`);
-  const [uploadedPreview, setUploadedPreview] = useState<string>('');
-  const [uploadedFileName, setUploadedFileName] = useState<string>('');
+  const [uploadedImages, setUploadedImages] = useState<{ name: string; url: string }[]>([]);
   const [errors, setErrors] = useState<DonationFormErrors>({});
   const [publishedId, setPublishedId] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      addToast({
-        type: 'error',
-        title: 'Invalid file type',
-        message: 'Please select an image file (JPG, PNG, or WebP).',
-      });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      addToast({
-        type: 'error',
-        title: 'Image too large',
-        message: 'Please upload an image smaller than 5 MB.',
-      });
-      return;
-    }
-    setUploadedFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setUploadedPreview(reader.result);
+  const handleFiles = (files: FileList | null) => {
+    if (!files) return;
+    Array.from(files).forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        addToast({
+          type: 'error',
+          title: 'Invalid file type',
+          message: 'Please select an image file (JPG, PNG, or WebP).',
+        });
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      if (file.size > 5 * 1024 * 1024) {
+        addToast({
+          type: 'error',
+          title: 'Image too large',
+          message: 'Please upload an image smaller than 5 MB.',
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          const url = reader.result;
+          setUploadedImages((prev) => [...prev, { name: file.name, url }]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleFiles(e.target.files);
+    e.target.value = '';
   };
 
   const validate = (): DonationFormErrors => {
@@ -114,7 +120,9 @@ export const AddDonationPage: React.FC = () => {
       prepTime,
       pickupLocation,
       collectionDeadline,
-      imageUrl: uploadedPreview || CATEGORY_IMAGES[category],
+      vegType,
+      imageUrl: uploadedImages[0]?.url || CATEGORY_IMAGES[category],
+      imageUrls: uploadedImages.length > 0 ? uploadedImages.map((i) => i.url) : undefined,
     });
 
     setPublishedId(created.id);
@@ -161,8 +169,7 @@ export const AddDonationPage: React.FC = () => {
               setPublishedId(null);
               setFoodName('');
               setDescription('');
-              setUploadedPreview('');
-              setUploadedFileName('');
+              setUploadedImages([]);
             }}
           >
             Publish Another Donation
@@ -308,6 +315,40 @@ export const AddDonationPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Dietary Type (Veg / Non-Veg) */}
+          <div>
+            <label className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Dietary Type <span className="text-red-600">*</span>
+            </label>
+            <div className="mt-1.5 grid grid-cols-2 gap-3">
+              {(['Vegetarian', 'Non-Vegetarian'] as const).map((option) => {
+                const active = vegType === option;
+                const isNonVeg = option === 'Non-Vegetarian';
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setVegType(option)}
+                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? isNonVeg
+                          ? 'border-red-500 bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
+                          : 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                        : 'border-stone-200 bg-white text-zinc-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                    }`}
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        isNonVeg ? 'bg-red-600' : 'bg-emerald-600'
+                      }`}
+                    />
+                    <span>{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="prep-date" className="block text-sm font-semibold text-[#202820]">
@@ -409,70 +450,68 @@ export const AddDonationPage: React.FC = () => {
         <div className="flex flex-col justify-between space-y-5 lg:col-span-5">
           <div>
             <label htmlFor="food-image-upload" className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Food Image Upload
+              Food Images Upload
             </label>
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Upload a photo of the surplus food (optional).
+              Upload one or more photos of the surplus food (optional).
             </p>
 
-            <div className="mt-3">
-              {uploadedPreview ? (
-                <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900">
-                  <div className="aspect-[16/10] w-full overflow-hidden">
-                    <img
-                      src={uploadedPreview}
-                      alt={foodName || 'Uploaded food preview'}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <ImagePlus size={14} aria-hidden="true" />
-                      {uploadedFileName}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUploadedPreview('');
-                        setUploadedFileName('');
-                      }}
-                      className="font-semibold text-red-600 hover:underline cursor-pointer dark:text-red-400"
+            <div className="mt-3 space-y-3">
+              <label
+                htmlFor="food-image-upload"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleFiles(e.dataTransfer.files);
+                }}
+                className="flex aspect-[16/9] w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-[#8EAAB0] bg-[#D4E2E5] p-6 text-center transition-colors hover:bg-[#C8D9DD] dark:border-zinc-700 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80"
+              >
+                <Upload size={34} strokeWidth={1.75} className="text-[#78969C] dark:text-zinc-400" aria-hidden="true" />
+                <p className="text-sm text-[#16383E] dark:text-zinc-200">
+                  <span className="font-bold">Choose files</span> or drag them here.
+                </p>
+                <p className="text-[11px] text-[#355A61] dark:text-zinc-400">
+                  You can select multiple photos at once
+                </p>
+                <input
+                  id="food-image-upload"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="sr-only"
+                />
+              </label>
+
+              {uploadedImages.length > 0 && (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {uploadedImages.map((img, idx) => (
+                    <div
+                      key={`${img.name}-${idx}`}
+                      className="group relative overflow-hidden rounded-xl border border-stone-200 bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900"
                     >
-                      Remove
-                    </button>
-                  </div>
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      {idx === 0 && (
+                        <span className="absolute left-1.5 top-1.5 rounded bg-[#122D22]/90 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          Primary
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setUploadedImages((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-red-600 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ) : (
-                <label
-                  htmlFor="food-image-upload"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const file = e.dataTransfer.files?.[0];
-                    if (!file || !file.type.startsWith('image/')) return;
-                    setUploadedFileName(file.name);
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      if (typeof reader.result === 'string') {
-                        setUploadedPreview(reader.result);
-                      }
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                  className="flex aspect-[16/10] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[#8EAAB0] bg-[#D4E2E5] p-6 text-center transition-colors hover:bg-[#C8D9DD] dark:border-zinc-700 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80"
-                >
-                  <Upload size={36} strokeWidth={1.75} className="text-[#78969C] dark:text-zinc-400" aria-hidden="true" />
-                  <p className="text-sm text-[#16383E] dark:text-zinc-200">
-                    <span className="font-bold">Choose a file</span> or drag it here.
-                  </p>
-                  <input
-                    id="food-image-upload"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="sr-only"
-                  />
-                </label>
               )}
             </div>
           </div>

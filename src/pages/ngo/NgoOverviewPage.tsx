@@ -64,13 +64,13 @@ export const NgoOverviewPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-stone-200/90 bg-white p-5 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-[#111513]">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#113627] via-[#174834] to-[#D4831D] p-5 text-white shadow-sm sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="font-[Manrope] text-2xl font-bold tracking-tight text-white">
             NGO Overview
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Welcome, <span className="font-semibold text-zinc-900 dark:text-zinc-100">{currentUser?.organizationName}</span>.
+          <p className="mt-1 text-sm text-emerald-100/85">
+            Welcome, <span className="font-semibold text-white">{currentUser?.organizationName}</span>.
             Claim nearby surplus food before collection deadlines.
           </p>
         </div>
@@ -79,16 +79,21 @@ export const NgoOverviewPage: React.FC = () => {
             variant="outline"
             leftIcon={<BarChart3 size={16} />}
             onClick={() => setReportsOpen(true)}
+            className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
           >
             Reports &amp; Stats
           </Button>
           <Link to="/ngo/claims">
-            <Button variant="outline" leftIcon={<ClipboardList size={16} />}>
+            <Button
+              variant="outline"
+              leftIcon={<ClipboardList size={16} />}
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
+            >
               My Claims ({stats.pendingCollections} Pending)
             </Button>
           </Link>
           <Link to="/ngo/browse">
-            <Button variant="primary" leftIcon={<Search size={16} />}>
+            <Button variant="accent" leftIcon={<Search size={16} />}>
               Browse All
             </Button>
           </Link>

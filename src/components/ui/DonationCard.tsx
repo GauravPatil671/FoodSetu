@@ -1,6 +1,14 @@
-import React from 'react';
-import { Calendar, MapPin, Package, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Package,
+} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import type { FoodDonation } from '../../types';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -23,20 +31,65 @@ export const DonationCard: React.FC<DonationCardProps> = ({
   isPendingRequest = false,
   onClaim,
 }) => {
+  const navigate = useNavigate();
+  const [imgIndex, setImgIndex] = useState(0);
+  const images =
+    donation.imageUrls && donation.imageUrls.length > 0
+      ? donation.imageUrls
+      : [donation.imageUrl];
+  const hasMultipleImages = images.length > 1;
+  const activeImage = images[imgIndex] ?? images[0];
+
   const distanceLabel =
     donation.distanceKm < 1
       ? `${Math.round(donation.distanceKm * 1000)} m away`
       : `${donation.distanceKm.toFixed(1)} km away`;
 
+  const isNonVeg = donation.vegType === 'Non-Vegetarian';
+
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-2xs transition-all hover:border-stone-300 hover:shadow-sm dark:border-zinc-800 dark:bg-[#111513] dark:hover:border-zinc-700">
+    <article
+      onClick={detailsTo ? () => navigate(detailsTo) : undefined}
+      className={`group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-2xs transition-all hover:border-stone-300 hover:shadow-sm dark:border-zinc-800 dark:bg-[#111513] dark:hover:border-zinc-700 ${
+        detailsTo ? 'cursor-pointer' : ''
+      }`}
+    >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-zinc-900">
         <img
-          src={donation.imageUrl}
+          src={activeImage}
           alt={donation.foodName}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
+        {hasMultipleImages && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous image"
+              onClick={(e) => {
+                e.stopPropagation();
+                setImgIndex((prev) => (prev - 1 + images.length) % images.length);
+              }}
+              className="absolute left-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next image"
+              onClick={(e) => {
+                e.stopPropagation();
+                setImgIndex((prev) => (prev + 1) % images.length);
+              }}
+              className="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+            >
+              <ChevronRight size={16} />
+            </button>
+            <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+              {imgIndex + 1} / {images.length}
+            </span>
+          </>
+        )}
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-2xs backdrop-blur-xs dark:bg-zinc-900/90 dark:text-zinc-200">
@@ -68,6 +121,23 @@ export const DonationCard: React.FC<DonationCardProps> = ({
               {donation.status}
             </span>
           )}
+        </div>
+        {/* Veg / Non-Veg Badge on Image */}
+        <div className="absolute bottom-3 left-3">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold shadow-2xs backdrop-blur-xs dark:bg-zinc-900/90 ${
+              isNonVeg
+                ? 'text-red-700 dark:text-red-400'
+                : 'text-emerald-700 dark:text-emerald-400'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isNonVeg ? 'bg-red-600' : 'bg-emerald-600'
+              }`}
+            />
+            {isNonVeg ? 'Non-Veg' : 'Veg'}
+          </span>
         </div>
       </div>
 
@@ -116,6 +186,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
                   <button
                     type="button"
                     disabled
+                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 cursor-not-allowed dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300"
                   >
                     <span>Request Pending</span>
@@ -123,7 +194,10 @@ export const DonationCard: React.FC<DonationCardProps> = ({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => onClaim(donation.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onClaim(donation.id);
+                    }}
                     className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F59E0B] px-3 py-2 text-xs font-bold text-zinc-950 transition-colors hover:bg-[#D97706] cursor-pointer"
                   >
                     <Package size={14} />
