@@ -143,12 +143,66 @@ create policy "notifications_update_own"
   using (recipient_id = auth.uid() or public.is_admin())
   with check (recipient_id = auth.uid() or public.is_admin());
 
--- Allow authenticated participants to insert notifications (or via RPCs below)
+-- Only admins (and SECURITY DEFINER triggers/RPCs) may insert notifications directly
 drop policy if exists "notifications_insert_authenticated" on public.notifications;
-create policy "notifications_insert_authenticated"
+drop policy if exists "notifications_insert_admin_only" on public.notifications;
+create policy "notifications_insert_admin_only"
   on public.notifications for insert
   to authenticated
-  with check (true);
+  with check (public.is_admin());
+
+-- Auto-create notifications securely on claim_requests insert / reject
+create or replace function public.notify_claim_request_events()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_donation record;
+  v_ngo_name text;
+begin
+  select id, donor_id, food_name, unit into v_donation
+  from public.donations
+  where id = new.donation_id;
+
+  if not found then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' and new.status = 'Pending' then
+    select coalesce(organization_name, 'A partner NGO') into v_ngo_name
+    from public.profiles
+    where id = new.ngo_id;
+
+    insert into public.notifications (recipient_id, role, title, message)
+    values (
+      v_donation.donor_id,
+      'donor',
+      'New Claim Request',
+      format('%s requested %s %s of %s.', v_ngo_name, new.requested_quantity, v_donation.unit, v_donation.food_name)
+    );
+  elsif tg_op = 'UPDATE' and old.status = 'Pending' and new.status = 'Rejected' then
+    -- accept_claim_request() already inserts notifications for competing rejections
+    if current_setting('foodsetu.skip_reject_notif', true) is distinct from 'on' then
+      insert into public.notifications (recipient_id, role, title, message)
+      values (
+        new.ngo_id,
+        'ngo',
+        'Claim Request Declined',
+        format('Your request for %s was declined by the donor.', v_donation.food_name)
+      );
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_claim_request_notify on public.claim_requests;
+create trigger trg_claim_request_notify
+  after insert or update on public.claim_requests
+  for each row execute procedure public.notify_claim_request_events();
 
 -- -----------------------------------------------------------------------------
 -- 5. ATOMIC RPC: ACCEPT CLAIM REQUEST
@@ -211,6 +265,8 @@ begin
   where cr.donation_id = v_req.donation_id
     and cr.id <> p_request_id
     and cr.status = 'Pending';
+
+  perform set_config('foodsetu.skip_reject_notif', 'on', true);
 
   update public.claim_requests
   set status = 'Rejected', updated_at = now()

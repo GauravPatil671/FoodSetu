@@ -34,6 +34,7 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
   const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const [nowMs] = useState(() => Date.now());
 
   const summary = useMemo(() => {
     const available = donations.filter((d) => d.status === 'Available');
@@ -47,7 +48,11 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
   const filteredDonations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = donations.filter((item) => {
-      if (onlyAvailable && item.status !== 'Available') return false;
+      if (onlyAvailable) {
+        if (item.status !== 'Available') return false;
+        const deadlineMs = new Date(item.collectionDeadline).getTime();
+        if (!Number.isNaN(deadlineMs) && deadlineMs <= nowMs) return false;
+      }
       if (categoryFilter !== 'All' && item.category !== categoryFilter) return false;
       if (item.distanceKm > maxDistanceKm) return false;
       if (!q) return true;
@@ -60,7 +65,7 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
     });
 
     return [...list].sort((a, b) => a.distanceKm - b.distanceKm);
-  }, [donations, searchQuery, categoryFilter, maxDistanceKm, onlyAvailable]);
+  }, [donations, searchQuery, categoryFilter, maxDistanceKm, onlyAvailable, nowMs]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||

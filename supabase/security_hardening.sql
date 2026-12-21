@@ -45,6 +45,12 @@ create policy "profiles_select_authenticated"
       where d.claimed_by_id = profiles.id
         and d.donor_id = auth.uid()
     )
+    or exists (
+      select 1 from public.claim_requests cr
+      join public.donations d on d.id = cr.donation_id
+      where cr.ngo_id = profiles.id
+        and d.donor_id = auth.uid()
+    )
   );
 
 -- 3. Prevent claiming expired donations in atomic claim_donation RPC

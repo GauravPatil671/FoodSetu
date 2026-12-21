@@ -43,7 +43,13 @@ export interface DonationRow {
   packaging_type: string | null;
   claimed_by_id: string | null;
   claimed_at: string | null;
+  picked_up_at?: string | null;
   collected_at: string | null;
+  completed_at?: string | null;
+  donor_feedback?: string | null;
+  ngo_feedback?: string | null;
+  target_ngo_id?: string | null;
+  target_ngo_name?: string | null;
   created_at: string;
   donor?: Pick<ProfileRow, 'organization_name' | 'organization_type' | 'phone' | 'email'> | null;
   claimer?: Pick<ProfileRow, 'organization_name'> | null;
@@ -125,7 +131,13 @@ export function mapDonationRow(row: DonationRow): FoodDonation {
     claimedById: row.claimed_by_id ?? undefined,
     claimedByOrg: row.claimer?.organization_name ?? undefined,
     claimedAt: row.claimed_at ?? undefined,
+    pickedUpAt: row.picked_up_at ?? undefined,
     collectedAt: row.collected_at ?? undefined,
+    completedAt: row.completed_at ?? undefined,
+    donorFeedback: row.donor_feedback ?? undefined,
+    ngoFeedback: row.ngo_feedback ?? undefined,
+    targetNgoId: row.target_ngo_id ?? undefined,
+    targetNgoName: row.target_ngo_name ?? undefined,
   };
 }
 

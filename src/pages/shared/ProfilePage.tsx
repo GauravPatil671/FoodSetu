@@ -80,8 +80,8 @@ export const ProfilePage: React.FC = () => {
   };
 
   const credentials = isDonor
-    ? ['Verified Donor', 'FSSAI Compliant', 'Zero-Waste Partner']
-    : ['Verified NGO Credential', 'FCRA Compliant', 'Tax Exempt 80G'];
+    ? ['Food Donor', currentUser.organizationType]
+    : ['Partner NGO', currentUser.organizationType];
 
   return (
     <div className="space-y-6">
@@ -106,8 +106,8 @@ export const ProfilePage: React.FC = () => {
               Edit Profile
             </Button>
           )}
-          <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300">
-            {isDonor ? 'Verified Donor • ID: AHK-2026-04' : 'Verified NGO • ID: AKF-2026-09'}
+          <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+            {isDonor ? 'Food Donor Account' : 'Partner NGO Account'}
           </span>
         </div>
       </div>
@@ -298,22 +298,19 @@ export const ProfilePage: React.FC = () => {
                 },
                 {
                   icon: <Phone size={16} />,
-                  label: 'Verified Contact Coordinates',
-                  value: `Email: ${currentUser.email} • Phone: ${currentUser.phone}`,
-                  verified: true,
+                  label: 'Contact Details',
+                  value: `Email: ${currentUser.email} • Phone: ${currentUser.phone || 'Not provided'}`,
+                  verified: false,
                 },
                 {
                   icon: <FileText size={16} />,
-                  label: 'Registration Details',
-                  value: isDonor
-                    ? 'FSSAI Reg: KA-BLR-2024-8821 • Active Status'
-                    : 'Trust Registration: TRUST/KA-54921/2022 • Active Status',
+                  label: 'Account Details',
+                  value: `${currentUser.organizationType} • Member since ${formatDisplayDate(currentUser.joinedDate)}`,
                 },
                 {
                   icon: <MapPin size={16} />,
                   label: 'Primary Facility Location',
-                  value: currentUser.location,
-                  sub: 'Bengaluru Urban Zone',
+                  value: currentUser.location || 'Not provided',
                 },
               ].map((row) => (
                 <div

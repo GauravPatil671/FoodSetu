@@ -85,6 +85,7 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<FoodCategory | 'All'>('All');
   const [maxDistanceKm, setMaxDistanceKm] = useState<number>(10);
   const [showClaimed, setShowClaimed] = useState<boolean>(false);
+  const [nowMs] = useState(() => Date.now());
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -100,7 +101,11 @@ export const LiveFoodRescueMap: React.FC<LiveFoodRescueMapProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return donations
       .filter((d) => {
-        if (!showClaimed && d.status !== 'Available') return false;
+        if (!showClaimed) {
+          if (d.status !== 'Available') return false;
+          const deadlineMs = new Date(d.collectionDeadline).getTime();
+          if (!Number.isNaN(deadlineMs) && deadlineMs <= nowMs) return false;
+        }
         if (showClaimed && (d.status === 'Collected' || d.status === 'Completed')) return false;
         if (categoryFilter !== 'All' && d.category !== categoryFilter) return false;
         if (locationFilter !== 'All' && d.cityArea !== locationFilter) return false;

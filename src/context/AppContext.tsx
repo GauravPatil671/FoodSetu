@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import type {
   AccountType,
   AppNotification,
@@ -234,6 +234,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAuthReady, setIsAuthReady] = useState(!isSupabaseConfigured);
+  const isDemoUserRef = useRef(isDemoUser(state.currentUser));
+
+  useEffect(() => {
+    isDemoUserRef.current = isDemoUser(state.currentUser);
+  }, [state.currentUser]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -361,40 +366,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     );
 
+    const handleRealtimeChange = () => {
+      if (isDemoUserRef.current) return;
+      void fetchSupabaseData();
+    };
+
     const channel = supabase
       .channel('foodsetu-realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'donations' },
-        () => {
-          setState((prev) => {
-            if (isDemoUser(prev.currentUser)) return prev;
-            void fetchSupabaseData();
-            return prev;
-          });
-        }
+        handleRealtimeChange
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'claim_requests' },
-        () => {
-          setState((prev) => {
-            if (isDemoUser(prev.currentUser)) return prev;
-            void fetchSupabaseData();
-            return prev;
-          });
-        }
+        handleRealtimeChange
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications' },
-        () => {
-          setState((prev) => {
-            if (isDemoUser(prev.currentUser)) return prev;
-            void fetchSupabaseData();
-            return prev;
-          });
-        }
+        handleRealtimeChange
       )
       .subscribe();
 
@@ -826,6 +818,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           distance_km: Number((1.2 + Math.random() * 4.5).toFixed(1)),
           dietary_notes: 'Freshly listed surplus',
           packaging_type: 'Hygienic food-grade containers',
+          target_ngo_id:
+            payload.targetNgoId && UUID_REGEX.test(payload.targetNgoId)
+              ? payload.targetNgoId
+              : null,
+          target_ngo_name: payload.targetNgoName?.trim() || null,
         })
         .select(DONATION_SELECT)
         .single();
@@ -1199,14 +1196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
 
-      // Notify donor in Supabase (non-blocking)
-      void supabase.from('notifications').insert({
-        recipient_id: target.donorId,
-        role: 'donor',
-        title: 'New Claim Request',
-        message: `${ngo.organizationName} requested ${requestedQuantity} ${target.unit} of ${target.foodName}.`,
-      });
-
+      // Donor notification is created server-side by trg_claim_request_notify trigger.
       const mappedReq = mapClaimRequestRow(insertedReq as ClaimRequestRow);
       setState((prev) => ({
         ...prev,
@@ -1382,8 +1372,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const rejectClaimRequest = async (requestId: string) => {
-    const req = (state.claimRequests ?? []).find((r) => r.id === requestId);
-
     if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const { error } = await supabase
         .from('claim_requests')
@@ -1399,16 +1387,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      if (req) {
-        const target = state.donations.find((d) => d.id === req.donationId);
-        void supabase.from('notifications').insert({
-          recipient_id: req.ngoId,
-          role: 'ngo',
-          title: 'Claim Request Declined',
-          message: `Your request for ${target?.foodName ?? 'a donation'} was declined by the donor.`,
-        });
-      }
-
+      // NGO decline notification is created server-side by trg_claim_request_notify trigger.
       await fetchSupabaseData();
       addToast({
         type: 'info',
@@ -1434,11 +1413,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const markPickedUp = async (donationId: string) => {
+    const now = new Date().toISOString();
     if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
-      await markCollected(donationId);
+      const { error } = await supabase
+        .from('donations')
+        .update({ status: 'Picked Up', picked_up_at: now })
+        .eq('id', donationId);
+
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Could not update status',
+          message: error.message,
+        });
+        return;
+      }
+
+      await fetchSupabaseData();
+      addToast({
+        type: 'success',
+        title: 'Marked as Picked Up',
+        message: 'Waiting for donor to confirm handover.',
+      });
       return;
     }
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       donations: prev.donations.map((d) =>
@@ -1453,11 +1451,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const confirmHandover = async (donationId: string) => {
+    const now = new Date().toISOString();
     if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
-      await markCollected(donationId);
+      const { error } = await supabase
+        .from('donations')
+        .update({ status: 'Completed', collected_at: now, completed_at: now })
+        .eq('id', donationId);
+
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Could not confirm handover',
+          message: error.message,
+        });
+        return;
+      }
+
+      await fetchSupabaseData();
+      addToast({
+        type: 'success',
+        title: 'Handover confirmed',
+        message: 'Donation marked as Completed. You can now leave feedback.',
+      });
       return;
     }
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       donations: prev.donations.map((d) =>
@@ -1480,6 +1497,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const trimmed = feedback.trim();
     if (!trimmed) return;
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
+      const updatePayload =
+        role === 'donor' ? { donor_feedback: trimmed } : { ngo_feedback: trimmed };
+      const { error } = await supabase
+        .from('donations')
+        .update(updatePayload)
+        .eq('id', donationId);
+
+      if (error) {
+        addToast({
+          type: 'error',
+          title: 'Could not save feedback',
+          message: error.message,
+        });
+        return;
+      }
+
+      await fetchSupabaseData();
+      addToast({
+        type: 'success',
+        title: 'Feedback saved',
+        message: 'Thank you for sharing your pickup feedback.',
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       donations: prev.donations.map((d) =>
@@ -1500,6 +1542,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const acceptDirectOffer = async (donationId: string) => {
     const ngo = state.currentUser;
     if (!ngo) return;
+    if (isSupabaseConfigured && supabase && !isDemoUser(ngo)) {
+      const { data, error } = await supabase.rpc('respond_direct_offer', {
+        p_donation_id: donationId,
+        p_accept: true,
+      });
+
+      if (error || !data) {
+        addToast({
+          type: 'error',
+          title: 'Could not accept offer',
+          message: error?.message || 'This offer is no longer available.',
+        });
+        return;
+      }
+
+      await fetchSupabaseData();
+      addToast({
+        type: 'success',
+        title: 'Donation accepted',
+        message: 'Food is now Reserved for your NGO.',
+      });
+      return;
+    }
     const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
@@ -1534,6 +1599,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const rejectDirectOffer = async (donationId: string) => {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
+      const { data, error } = await supabase.rpc('respond_direct_offer', {
+        p_donation_id: donationId,
+        p_accept: false,
+      });
+
+      if (error || !data) {
+        addToast({
+          type: 'error',
+          title: 'Could not decline offer',
+          message: error?.message || 'This offer is no longer available.',
+        });
+        return;
+      }
+
+      await fetchSupabaseData();
+      addToast({
+        type: 'info',
+        title: 'Offer declined',
+        message: 'You declined the direct donation offer.',
+      });
+      return;
+    }
     const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
