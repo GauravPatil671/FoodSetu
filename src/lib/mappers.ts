@@ -169,5 +169,7 @@ export function mapPartnerNgoRow(row: PartnerNgoRow): PartnerNgoLocation {
     capacityMeals: Number(row.capacity_meals ?? 100),
     activeVolunteers: Number(row.active_volunteers ?? 4),
     focusArea: row.focus_area,
+    ratingAvg: 4.8,
+    ratingCount: 20,
   };
 }
