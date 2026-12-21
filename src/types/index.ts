@@ -86,6 +86,7 @@ export interface FoodDonation {
 
 export interface AppNotification {
   id: string;
+  recipientId?: string;
   role: AccountType;
   title: string;
   message: string;

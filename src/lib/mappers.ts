@@ -1,10 +1,14 @@
 import type {
   AccountType,
+  AppNotification,
+  ClaimRequest,
+  ClaimRequestStatus,
   DonationStatus,
   FoodCategory,
   FoodDonation,
   UserProfile,
 } from '../types';
+import type { PartnerNgoLocation } from '../data/mockData';
 
 export interface ProfileRow {
   id: string;
@@ -43,6 +47,40 @@ export interface DonationRow {
   created_at: string;
   donor?: Pick<ProfileRow, 'organization_name' | 'organization_type' | 'phone' | 'email'> | null;
   claimer?: Pick<ProfileRow, 'organization_name'> | null;
+}
+
+export interface ClaimRequestRow {
+  id: string;
+  donation_id: string;
+  ngo_id: string;
+  requested_quantity: number;
+  note: string | null;
+  status: ClaimRequestStatus;
+  created_at: string;
+  updated_at: string | null;
+  ngo?: Pick<ProfileRow, 'organization_name' | 'phone' | 'email' | 'location'> | null;
+}
+
+export interface NotificationRow {
+  id: string;
+  recipient_id: string;
+  role: AccountType;
+  title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+}
+
+export interface PartnerNgoRow {
+  id: string;
+  name: string;
+  organization_type: string;
+  distance_km: number | string;
+  address: string;
+  phone: string;
+  capacity_meals: number;
+  active_volunteers: number;
+  focus_area: string;
 }
 
 export function mapProfileRow(row: ProfileRow): UserProfile {
@@ -88,5 +126,48 @@ export function mapDonationRow(row: DonationRow): FoodDonation {
     claimedByOrg: row.claimer?.organization_name ?? undefined,
     claimedAt: row.claimed_at ?? undefined,
     collectedAt: row.collected_at ?? undefined,
+  };
+}
+
+export function mapClaimRequestRow(row: ClaimRequestRow): ClaimRequest {
+  return {
+    id: row.id,
+    donationId: row.donation_id,
+    ngoId: row.ngo_id,
+    ngoName: row.ngo?.organization_name ?? 'Partner NGO',
+    ngoPhone: row.ngo?.phone ?? '',
+    ngoEmail: row.ngo?.email ?? '',
+    ngoLocation: row.ngo?.location ?? '',
+    requestedQuantity: Number(row.requested_quantity),
+    note: row.note ?? undefined,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at ?? undefined,
+  };
+}
+
+export function mapNotificationRow(row: NotificationRow): AppNotification {
+  return {
+    id: row.id,
+    recipientId: row.recipient_id,
+    role: row.role,
+    title: row.title,
+    message: row.message,
+    read: Boolean(row.read),
+    createdAt: row.created_at,
+  };
+}
+
+export function mapPartnerNgoRow(row: PartnerNgoRow): PartnerNgoLocation {
+  return {
+    id: row.id,
+    name: row.name,
+    organizationType: row.organization_type,
+    distanceKm: Number(row.distance_km ?? 0),
+    address: row.address,
+    phone: row.phone,
+    capacityMeals: Number(row.capacity_meals ?? 100),
+    activeVolunteers: Number(row.active_volunteers ?? 4),
+    focusArea: row.focus_area,
   };
 }

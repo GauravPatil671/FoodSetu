@@ -52,21 +52,41 @@ const NGO_NAV: NavItem[] = [
   { label: 'Profile', to: '/ngo/profile', icon: <UserCircle size={18} /> },
 ];
 
+const ADMIN_NAV: NavItem[] = [
+  { label: 'Overview', to: '/admin', icon: <LayoutDashboard size={18} />, end: true },
+  { label: 'Profile', to: '/admin/profile', icon: <UserCircle size={18} /> },
+];
+
+function getRoleHomePath(role: AccountType): string {
+  if (role === 'admin') return '/admin';
+  return role === 'donor' ? '/donor' : '/ngo';
+}
+
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }) => {
-  const { currentUser, donations, claimRequests, notifications, logout, demoLogin, resetDemoData } = useApp();
+  const {
+    currentUser,
+    isAuthReady,
+    isDatabaseConnected,
+    donations,
+    claimRequests,
+    notifications,
+    logout,
+    demoLogin,
+    resetDemoData,
+  } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerDialogRef = useRef<HTMLDialogElement>(null);
 
-  // If a user visits a dashboard route directly without logging in, auto-provision demo user or redirect
   useEffect(() => {
+    if (!isAuthReady) return;
     if (!currentUser) {
       navigate('/login', { replace: true, state: { from: location.pathname } });
     } else if (currentUser.accountType !== requiredRole) {
-      navigate(currentUser.accountType === 'donor' ? '/donor' : '/ngo', { replace: true });
+      navigate(getRoleHomePath(currentUser.accountType), { replace: true });
     }
-  }, [currentUser, requiredRole, navigate, location.pathname]);
+  }, [currentUser, isAuthReady, requiredRole, navigate, location.pathname]);
 
   useEffect(() => {
     const dialog = drawerDialogRef.current;
@@ -78,12 +98,37 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
     }
   }, [drawerOpen]);
 
+  if (!isAuthReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] text-sm font-medium text-zinc-600 dark:bg-[#090B0A] dark:text-zinc-300">
+        Loading your FoodSetu portal...
+      </div>
+    );
+  }
+
   if (!currentUser || currentUser.accountType !== requiredRole) {
     return null;
   }
 
-  const navItems = requiredRole === 'donor' ? DONOR_NAV : NGO_NAV;
-  const roleLabel = requiredRole === 'donor' ? 'Food Donor Portal' : 'NGO Recipient Portal';
+  const navItems =
+    requiredRole === 'admin'
+      ? ADMIN_NAV
+      : requiredRole === 'donor'
+      ? DONOR_NAV
+      : NGO_NAV;
+  const roleLabel =
+    requiredRole === 'admin'
+      ? 'Platform Admin Portal'
+      : requiredRole === 'donor'
+      ? 'Food Donor Portal'
+      : 'NGO Recipient Portal';
+  const roleBadge =
+    requiredRole === 'admin'
+      ? 'Administrator'
+      : requiredRole === 'donor'
+      ? 'Food Donor'
+      : 'Partner NGO';
+  const homePath = getRoleHomePath(requiredRole);
 
   const hasPendingDonorRequests =
     requiredRole === 'donor' &&
@@ -113,7 +158,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   const renderNavContent = (onItemClick?: () => void) => (
     <div className="flex h-full flex-col bg-[#122D22] text-white">
       <div className="border-b border-white/10 px-5 py-5">
-        <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} inverted />
+        <Logo to={homePath} inverted />
         <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-emerald-200/70">
           {roleLabel}
         </p>
@@ -169,14 +214,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
           <span className="text-xs font-medium text-emerald-100/70">Appearance</span>
           <ThemeToggle className="border-white/15 bg-[#1A3B2D] text-emerald-100 hover:bg-[#224C3A]" />
         </div>
-        <button
-          type="button"
-          onClick={handleSwitchDemoRole}
-          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg border border-white/12 bg-[#1A3B2D] px-3.5 py-2 text-left text-xs font-semibold text-emerald-100 transition-colors hover:bg-[#224C3A] cursor-pointer"
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-          <span>Switch to {requiredRole === 'donor' ? 'NGO View' : 'Donor View'}</span>
-        </button>
+        {!isDatabaseConnected && requiredRole !== 'admin' && (
+          <button
+            type="button"
+            onClick={handleSwitchDemoRole}
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg border border-white/12 bg-[#1A3B2D] px-3.5 py-2 text-left text-xs font-semibold text-emerald-100 transition-colors hover:bg-[#224C3A] cursor-pointer"
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            <span>Switch to {requiredRole === 'donor' ? 'NGO View' : 'Donor View'}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -246,7 +293,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                 <Menu size={18} />
               </button>
               <div className="lg:hidden">
-                <Logo to={requiredRole === 'donor' ? '/donor' : '/ngo'} size="sm" />
+                <Logo to={homePath} size="sm" />
               </div>
               <div className="hidden lg:block">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -257,7 +304,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                     {currentUser.organizationName}
                   </p>
                   <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                    {requiredRole === 'donor' ? 'Food Donor' : 'Partner NGO'}
+                    {roleBadge}
                   </span>
                 </div>
               </div>
@@ -267,18 +314,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
               <div className="lg:hidden">
                 <ThemeToggle />
               </div>
-              <button
-                type="button"
-                onClick={resetDemoData}
-                title="Reset sample donations"
-                className="hidden items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-50 sm:inline-flex cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                <RotateCcw size={13} aria-hidden="true" />
-                <span>Reset Demo Data</span>
-              </button>
+              {!isDatabaseConnected && (
+                <button
+                  type="button"
+                  onClick={resetDemoData}
+                  title="Reset sample donations"
+                  className="hidden items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-50 sm:inline-flex cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  <span>Reset Demo Data</span>
+                </button>
+              )}
 
               <NavLink
-                to={requiredRole === 'donor' ? '/donor/profile' : '/ngo/profile'}
+                to={`${homePath}/profile`}
                 className="flex items-center gap-2.5 rounded-lg border border-stone-200 bg-white py-1.5 pl-2 pr-3 transition-colors hover:border-stone-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600"
               >
                 {currentUser.avatarUrl ? (
@@ -297,7 +346,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
                     {currentUser.fullName}
                   </p>
                   <p className="mt-1 text-[10px] leading-none text-zinc-500 dark:text-zinc-400">
-                    {requiredRole === 'donor' ? 'Food Donor' : 'Partner NGO'}
+                    {roleBadge}
                   </p>
                 </div>
               </NavLink>

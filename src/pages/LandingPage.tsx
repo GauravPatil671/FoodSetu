@@ -56,86 +56,77 @@ export const LandingPage: React.FC = () => {
 
       <main>
         {/* Hero Section */}
-        <section className="mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#113627] via-[#174834] to-[#D4831D] p-6 text-white shadow-md sm:p-10 lg:p-12">
-            <div className="grid items-center gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-amber-200 backdrop-blur-xs">
-                  <Leaf size={13} aria-hidden="true" />
-                  <span>Bengaluru Surplus Food Network</span>
-                </div>
+        <section className="relative flex min-h-[540px] w-full items-center overflow-hidden sm:min-h-[600px] lg:min-h-[640px]">
+          {/* Background Photograph */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-[position:52%_68%] bg-no-repeat sm:bg-[position:56%_62%] lg:bg-[position:58%_58%]"
+            style={{ backgroundImage: "url('/images/hero-community.jpg')" }}
+          />
+          {/* Forest-Green Contrast Overlays */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#091C14]/88 via-[#0E2B1F]/72 to-[#091C14]/80 sm:bg-gradient-to-r sm:from-[#091C14]/92 sm:via-[#0E2B1F]/68 sm:to-[#091C14]/25"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#091C14]/65 via-transparent to-[#091C14]/25"
+          />
 
-                <h1 className="mt-5 font-[Manrope] text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">
-                  Rescue surplus food{' '}
-                  <span className="text-amber-300">before it goes to waste.</span>
-                </h1>
-
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-emerald-100/90 sm:text-lg">
-                  FoodSetu connects restaurants, hotels, catering services, and
-                  canteens directly with verified local NGOs for fast, time-tracked pickup.
-                </p>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <Button
-                    size="lg"
-                    variant="accent"
-                    onClick={handleDonateCta}
-                    leftIcon={<PackagePlus size={18} />}
-                  >
-                    Donate Surplus Food
-                  </Button>
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onClick={handleFindFoodCta}
-                    leftIcon={<Search size={18} />}
-                    className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
-                  >
-                    Find Food Donations
-                  </Button>
-                </div>
-
-                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-xs text-emerald-100/80">
-                  <span className="font-medium">Explore live portals:</span>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemo('donor')}
-                    className="inline-flex items-center gap-1 font-semibold text-amber-300 underline-offset-4 hover:underline cursor-pointer"
-                  >
-                    Donor Dashboard <ArrowRight size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemo('ngo')}
-                    className="inline-flex items-center gap-1 font-semibold text-amber-300 underline-offset-4 hover:underline cursor-pointer"
-                  >
-                    NGO Dashboard <ArrowRight size={13} />
-                  </button>
-                </div>
+          <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-[#0D2B1F]/75 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur-sm">
+                <Leaf size={13} className="text-emerald-400" aria-hidden="true" />
+                <span>Mumbai Surplus Food Network</span>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="overflow-hidden rounded-2xl border border-white/20 bg-black/20 shadow-xl backdrop-blur-xs">
-                  <img
-                    src="/images/hero-foodsetu.jpg"
-                    alt="Restaurant kitchen staff handing over neatly packed surplus meal containers to an NGO volunteer"
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                  <div className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 bg-[#122D22]/90">
-                    <div className="p-3.5">
-                      <p className="text-xs font-bold text-white">Fast Listing</p>
-                      <p className="mt-0.5 text-[11px] text-emerald-200/80">Under 2 mins</p>
-                    </div>
-                    <div className="p-3.5">
-                      <p className="text-xs font-bold text-white">Local Pickup</p>
-                      <p className="mt-0.5 text-[11px] text-emerald-200/80">Verified NGOs</p>
-                    </div>
-                    <div className="p-3.5">
-                      <p className="text-xs font-bold text-white">Deadline Safe</p>
-                      <p className="mt-0.5 text-[11px] text-emerald-200/80">Time-tracked</p>
-                    </div>
-                  </div>
-                </div>
+              <h1 className="mt-5 font-[Manrope] text-[2rem] font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
+                A Little Food Can{' '}
+                <span className="text-emerald-300">Make a Big Difference.</span>
+              </h1>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-100/95 drop-shadow-sm sm:text-lg">
+                FoodSetu connects restaurants, hotels, catering services, and
+                canteens directly with verified local NGOs for fast, time-tracked pickup.
+              </p>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button
+                  size="lg"
+                  variant="accent"
+                  onClick={handleDonateCta}
+                  leftIcon={<PackagePlus size={18} />}
+                  className="shadow-lg"
+                >
+                  Donate Surplus Food
+                </Button>
+                <Button
+                  size="lg"
+                  variant="primary"
+                  onClick={handleFindFoodCta}
+                  leftIcon={<Search size={18} />}
+                  className="border border-emerald-300/40 bg-[#14532D] text-white shadow-lg hover:bg-[#166534]"
+                >
+                  Find Food Donations
+                </Button>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/20 pt-5 text-xs text-zinc-100/90">
+                <span className="font-medium">Explore live portals:</span>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemo('donor')}
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-300 underline-offset-4 hover:text-emerald-200 hover:underline cursor-pointer"
+                >
+                  Donor Dashboard <ArrowRight size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemo('ngo')}
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-300 underline-offset-4 hover:text-emerald-200 hover:underline cursor-pointer"
+                >
+                  NGO Dashboard <ArrowRight size={13} />
+                </button>
               </div>
             </div>
           </div>
@@ -312,11 +303,12 @@ export const LandingPage: React.FC = () => {
                     Register as Donor
                   </Button>
                 </Link>
-                <Link to="/register?role=ngo">
+                <Link to="/register?role=ngo" className="w-full sm:w-auto">
                   <Button
-                    variant="outline"
+                    variant="primary"
                     size="lg"
-                    className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:border-white/25 dark:bg-white/10 dark:text-white"
+                    fullWidth
+                    className="border border-emerald-300/40 bg-[#14532D] text-white hover:bg-[#166534] sm:w-auto"
                   >
                     Register as NGO
                   </Button>

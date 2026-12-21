@@ -26,10 +26,15 @@ export const Navbar: React.FC = () => {
     }
   };
 
-  const dashboardPath = currentUser?.accountType === 'ngo' ? '/ngo' : '/donor';
+  const dashboardPath =
+    currentUser?.accountType === 'admin'
+      ? '/admin'
+      : currentUser?.accountType === 'ngo'
+      ? '/ngo'
+      : '/donor';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#202820]/8 bg-[#F8FAF7]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#202820]/8 bg-[#F8FAF7]/90 backdrop-blur-md dark:border-zinc-800 dark:bg-[#090B0A]/90">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <Logo to="/" />
 
@@ -39,8 +44,8 @@ export const Navbar: React.FC = () => {
             aria-current={location.pathname === '/' && !location.hash ? 'page' : undefined}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
               location.pathname === '/'
-                ? 'text-[#176B45] bg-[#176B45]/8 font-semibold'
-                : 'text-[#202820]/75 hover:bg-[#176B45]/6 hover:text-[#176B45]'
+                ? 'text-[#176B45] bg-[#176B45]/8 font-semibold dark:text-emerald-400 dark:bg-emerald-950/50'
+                : 'text-[#202820]/75 hover:bg-[#176B45]/6 hover:text-[#176B45] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-emerald-400'
             }`}
           >
             Home
@@ -48,14 +53,14 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => handleAnchorClick('#how-it-works')}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#202820]/75 transition-colors hover:bg-[#176B45]/6 hover:text-[#176B45] cursor-pointer"
+            className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#202820]/75 transition-colors hover:bg-[#176B45]/6 hover:text-[#176B45] cursor-pointer dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-emerald-400"
           >
             How It Works
           </button>
           <button
             type="button"
             onClick={() => handleAnchorClick('#about-us')}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#202820]/75 transition-colors hover:bg-[#176B45]/6 hover:text-[#176B45] cursor-pointer"
+            className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#202820]/75 transition-colors hover:bg-[#176B45]/6 hover:text-[#176B45] cursor-pointer dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-emerald-400"
           >
             About Us
           </button>

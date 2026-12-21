@@ -96,7 +96,7 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
           <div className="space-y-4">
             <div>
               <h2 className="font-[Manrope] text-2xl font-bold tracking-tight text-white">
-                Bengaluru Surplus Rescue Live Tracker
+                Mumbai Surplus Rescue Live Tracker
               </h2>
               <p className="mt-1 text-xs text-emerald-100/85">
                 {summary.availableCount} Immediate Pickup Windows Open • {summary.totalUnits} Units Ready Today
@@ -123,7 +123,7 @@ export const BrowseDonationsSection: React.FC<BrowseDonationsSectionProps> = ({
                   Peak Areas
                 </p>
                 <p className="mt-1 text-xs font-semibold leading-snug text-white">
-                  Indiranagar, HSR Layout, Koramangala
+                  Bandra, Andheri, Dadar
                 </p>
               </div>
 

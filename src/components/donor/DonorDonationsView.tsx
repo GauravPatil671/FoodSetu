@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Edit3,
   LayoutGrid,
   List,
   MapPin,
@@ -9,10 +10,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { DonationStatus, FoodDonation } from '../../types';
+import type { DonationStatus, FoodCategory, FoodDonation } from '../../types';
+import { FOOD_CATEGORIES, QUANTITY_UNITS } from '../../data/mockData';
 import { StatusBadge } from '../ui/StatusBadge';
 import { EmptyState } from '../ui/EmptyState';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { formatDateTime, formatDisplayDate, formatDisplayTime } from '../../utils/formatters';
 
 interface DonorDonationsViewProps {
@@ -23,6 +26,18 @@ interface DonorDonationsViewProps {
   hideStatusTabs?: boolean;
   onMarkCollected: (id: string) => Promise<void>;
   onCancelDonation: (id: string) => Promise<void>;
+  onUpdateDonation?: (
+    id: string,
+    updates: {
+      foodName?: string;
+      description?: string;
+      category?: FoodCategory;
+      quantity?: number;
+      unit?: string;
+      pickupLocation?: string;
+      collectionDeadline?: string;
+    }
+  ) => Promise<boolean>;
   maxItems?: number;
 }
 
@@ -41,12 +56,66 @@ export const DonorDonationsView: React.FC<DonorDonationsViewProps> = ({
   hideStatusTabs = false,
   onMarkCollected,
   onCancelDonation,
+  onUpdateDonation,
   maxItems,
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | DonationStatus>(defaultStatusFilter);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<FoodDonation | null>(null);
+  const [editFoodName, setEditFoodName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editCategory, setEditCategory] = useState<FoodCategory>('Prepared Meals');
+  const [editQuantity, setEditQuantity] = useState('1');
+  const [editUnit, setEditUnit] = useState('Meals');
+  const [editLocation, setEditLocation] = useState('');
+  const [editDeadline, setEditDeadline] = useState('');
+  const [editError, setEditError] = useState('');
+
+  const openEdit = (item: FoodDonation) => {
+    setEditingItem(item);
+    setEditFoodName(item.foodName);
+    setEditDescription(item.description);
+    setEditCategory(item.category);
+    setEditQuantity(String(item.quantity));
+    setEditUnit(item.unit);
+    setEditLocation(item.pickupLocation);
+    setEditDeadline(item.collectionDeadline.slice(0, 16));
+    setEditError('');
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingItem || !onUpdateDonation) return;
+    if (editFoodName.trim().length < 3 || editDescription.trim().length < 10) {
+      setEditError('Provide a valid food name (min 3 chars) and description (min 10 chars).');
+      return;
+    }
+    const qty = Number(editQuantity);
+    if (!editQuantity || Number.isNaN(qty) || qty <= 0) {
+      setEditError('Quantity must be greater than 0.');
+      return;
+    }
+    if (!editLocation.trim() || !editDeadline) {
+      setEditError('Pickup location and collection deadline are required.');
+      return;
+    }
+    setBusyId(editingItem.id);
+    const ok = await onUpdateDonation(editingItem.id, {
+      foodName: editFoodName,
+      description: editDescription,
+      category: editCategory,
+      quantity: qty,
+      unit: editUnit,
+      pickupLocation: editLocation,
+      collectionDeadline: editDeadline,
+    });
+    setBusyId(null);
+    if (ok) {
+      setEditingItem(null);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -251,15 +320,28 @@ export const DonorDonationsView: React.FC<DonorDonationsViewProps> = ({
                               </Button>
                             )}
                             {item.status === 'Available' && (
-                              <button
-                                type="button"
-                                disabled={busyId === item.id}
-                                onClick={() => handleCancel(item.id)}
-                                aria-label={`Remove ${item.foodName}`}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#202820]/10 text-[#202820]/55 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
-                              >
-                                <Trash2 size={15} />
-                              </button>
+                              <>
+                                {onUpdateDonation && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === item.id}
+                                    onClick={() => openEdit(item)}
+                                    aria-label={`Edit ${item.foodName}`}
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#202820]/10 text-[#202820]/65 transition-colors hover:border-[#176B45]/40 hover:bg-[#176B45]/5 hover:text-[#176B45] cursor-pointer"
+                                  >
+                                    <Edit3 size={15} />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busyId === item.id}
+                                  onClick={() => handleCancel(item.id)}
+                                  aria-label={`Remove ${item.foodName}`}
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#202820]/10 text-[#202820]/55 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </>
                             )}
                             {item.status === 'Collected' && (
                               <span className="text-xs font-medium text-[#202820]/45">
@@ -330,16 +412,30 @@ export const DonorDonationsView: React.FC<DonorDonationsViewProps> = ({
                         </Button>
                       )}
                       {item.status === 'Available' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          fullWidth
-                          loading={busyId === item.id}
-                          onClick={() => handleCancel(item.id)}
-                          leftIcon={<Trash2 size={14} />}
-                        >
-                          Remove Listing
-                        </Button>
+                        <>
+                          {onUpdateDonation && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              fullWidth
+                              disabled={busyId === item.id}
+                              onClick={() => openEdit(item)}
+                              leftIcon={<Edit3 size={14} />}
+                            >
+                              Edit
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            fullWidth
+                            loading={busyId === item.id}
+                            onClick={() => handleCancel(item.id)}
+                            leftIcon={<Trash2 size={14} />}
+                          >
+                            Remove
+                          </Button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -349,6 +445,100 @@ export const DonorDonationsView: React.FC<DonorDonationsViewProps> = ({
           </>
         )}
       </div>
+
+      <ModalDialog
+        open={Boolean(editingItem)}
+        onClose={() => setEditingItem(null)}
+        title="Edit Surplus Food Listing"
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-3.5">
+          {editError && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {editError}
+            </p>
+          )}
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-700">Food Name</label>
+            <input
+              type="text"
+              value={editFoodName}
+              onChange={(e) => setEditFoodName(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-700">Description</label>
+            <textarea
+              rows={2}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-700">Category</label>
+              <select
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value as FoodCategory)}
+                className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2 py-2 text-xs"
+              >
+                {FOOD_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-700">Quantity</label>
+              <input
+                type="number"
+                min={1}
+                value={editQuantity}
+                onChange={(e) => setEditQuantity(e.target.value)}
+                className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-700">Unit</label>
+              <select
+                value={editUnit}
+                onChange={(e) => setEditUnit(e.target.value)}
+                className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2 py-2 text-xs"
+              >
+                {QUANTITY_UNITS.map((u) => (
+                  <option key={u} value={u}>{u}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-700">Pickup Location</label>
+            <input
+              type="text"
+              value={editLocation}
+              onChange={(e) => setEditLocation(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-700">Collection Deadline</label>
+            <input
+              type="datetime-local"
+              value={editDeadline}
+              onChange={(e) => setEditDeadline(e.target.value)}
+              className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex gap-2.5 pt-2">
+            <Button type="submit" variant="primary" className="flex-1" loading={Boolean(busyId)}>
+              Save Changes
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
     </section>
   );
 };
