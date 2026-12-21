@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
   Building2,
   Camera,
   Check,
@@ -11,7 +10,6 @@ import {
   Phone,
   User,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { Button } from '../../components/ui/Button';
 import { formatDisplayDate, getInitials } from '../../utils/formatters';
@@ -213,10 +211,8 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2-Column Details & Dispatch Zone */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Left: Organization Details or Edit Form */}
-        <div className="space-y-3 lg:col-span-6">
+      {/* Organization Details or Edit Form */}
+      <div className="space-y-3">
           {isEditing ? (
             <form
               onSubmit={handleSave}
@@ -375,58 +371,6 @@ export const ProfilePage: React.FC = () => {
               ))}
             </>
           )}
-        </div>
-
-        {/* Right: Live Pickup Radius & Dispatch Zone */}
-        <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-2xl bg-[#111C17] p-5 text-white lg:col-span-6">
-          {/* Dark Radar / Map Background */}
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-40"
-            viewBox="0 0 400 320"
-            preserveAspectRatio="xMidYMid slice"
-          >
-            <g stroke="#2B4237" strokeWidth="1">
-              <line x1="0" y1="80" x2="400" y2="95" />
-              <line x1="0" y1="160" x2="400" y2="155" />
-              <line x1="0" y1="240" x2="400" y2="250" />
-              <line x1="90" y1="0" x2="80" y2="320" />
-              <line x1="200" y1="0" x2="210" y2="320" />
-              <line x1="310" y1="0" x2="300" y2="320" />
-            </g>
-            <circle cx="210" cy="180" r="85" fill="#F59E0B" fillOpacity="0.08" stroke="#F59E0B" strokeWidth="1.5" strokeOpacity="0.6" />
-            <circle cx="210" cy="180" r="45" fill="none" stroke="#F59E0B" strokeWidth="1" strokeDasharray="4 4" strokeOpacity="0.5" />
-            <circle cx="210" cy="180" r="6" fill="#3B82F6" stroke="#ffffff" strokeWidth="2" />
-            <circle cx="265" cy="130" r="4" fill="#F59E0B" />
-            <circle cx="255" cy="235" r="4" fill="#F59E0B" />
-          </svg>
-
-          <div className="relative z-10 flex items-start justify-between gap-3">
-            <div>
-              <h3 className="font-[Manrope] text-sm font-bold text-white">
-                Live Pickup Radius &amp; Dispatch Zone
-              </h3>
-              <div className="mt-3 rounded-lg border border-white/10 bg-black/40 p-3 text-xs backdrop-blur-xs">
-                <p className="text-zinc-400">Operating Hours:</p>
-                <p className="font-semibold text-white">08:00 AM – 09:30 PM</p>
-                <p className="mt-2 text-zinc-400">Vehicle Access:</p>
-                <p className="font-semibold text-emerald-300">24ft Loading Bay &amp; Ramp Available</p>
-              </div>
-            </div>
-            <span className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-zinc-950">
-              5.0 km Coverage Radius
-            </span>
-          </div>
-
-          <div className="relative z-10 mt-auto flex justify-center pt-6">
-            <Link
-              to={isDonor ? '/donor/map' : '/ngo/map'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#182921] px-4 py-2 text-xs font-semibold text-amber-300 transition-colors hover:bg-[#1F352B]"
-            >
-              <span>Expand Dispatch Zone Map</span>
-              <ArrowUpRight size={14} />
-            </Link>
-          </div>
-        </div>
       </div>
     </div>
   );
