@@ -1200,7 +1200,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const mappedReq = mapClaimRequestRow(insertedReq as ClaimRequestRow);
       setState((prev) => ({
         ...prev,
-        claimRequests: [mappedReq, ...(prev.claimRequests ?? [])],
+        claimRequests: [
+          mappedReq,
+          ...(prev.claimRequests ?? []).filter((r) => r.id !== mappedReq.id),
+        ],
       }));
 
       addToast({

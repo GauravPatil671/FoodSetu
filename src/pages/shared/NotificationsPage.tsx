@@ -14,6 +14,7 @@ export const NotificationsPage: React.FC = () => {
   }, [notifications, currentUser]);
 
   const unreadCount = myNotifications.filter((n) => !n.read).length;
+  const isDonor = currentUser?.accountType === 'donor';
 
   return (
     <div className="space-y-6">
@@ -23,7 +24,9 @@ export const NotificationsPage: React.FC = () => {
             Notifications
           </h1>
           <p className="mt-1 text-sm text-emerald-100/85">
-            Stay updated on claim requests, approvals, pickups, and direct donation offers.
+            {isDonor
+              ? 'Stay updated on incoming NGO claim requests, direct offer responses, and pickup confirmations.'
+              : 'Stay updated on claim request approvals, declines, pickups, and direct donation offers.'}
           </p>
         </div>
 
@@ -43,7 +46,11 @@ export const NotificationsPage: React.FC = () => {
       {myNotifications.length === 0 ? (
         <EmptyState
           title="No notifications yet"
-          description="You will receive updates here when claim requests are submitted, accepted, rejected, or picked up."
+          description={
+            isDonor
+              ? 'You will receive updates here when NGOs request your donations, respond to direct offers, or complete pickups.'
+              : 'You will receive updates here when your claim requests are accepted or declined, or when you receive direct donation offers.'
+          }
         />
       ) : (
         <div className="space-y-2.5">
