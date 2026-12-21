@@ -135,6 +135,48 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Global Reality / Impact Statement Section */}
+        <section
+          aria-labelledby="food-insecurity-heading"
+          className="mx-auto max-w-7xl px-4 pt-12 pb-4 sm:px-6 sm:pt-16 lg:px-8"
+        >
+          <div className="overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-[#111513]">
+            <div className="grid items-stretch lg:grid-cols-12">
+              {/* Main Emotional Statement */}
+              <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-span-7 lg:p-12">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#166534] dark:bg-emerald-950/60 dark:text-emerald-400">
+                  <HeartHandshake size={14} aria-hidden="true" />
+                  <span>Why Redistribution Matters</span>
+                </div>
+                <blockquote
+                  id="food-insecurity-heading"
+                  className="mt-5 font-[Manrope] text-2xl font-bold leading-snug tracking-tight text-zinc-900 sm:text-3xl lg:text-[2rem] lg:leading-[1.25] dark:text-zinc-50"
+                >
+                  “The challenge is not a lack of food — it is making food consistently available to everyone who needs it.”
+                </blockquote>
+                <div className="mt-6 h-1 w-16 rounded-full bg-gradient-to-r from-[#166534] to-[#D97706]" />
+              </div>
+
+              {/* Supporting Statistic Callout */}
+              <div className="relative flex flex-col justify-center overflow-hidden bg-gradient-to-br from-[#113627] via-[#174834] to-[#122D22] p-7 text-white transition-transform duration-300 sm:p-10 lg:col-span-5 lg:p-12">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-400/10 blur-2xl"
+                />
+                <span className="inline-flex w-fit items-center rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                  2025 Global Reality
+                </span>
+                <p className="mt-5 font-[Manrope] text-5xl font-extrabold tracking-tight text-amber-300 sm:text-6xl">
+                  2.1 billion
+                </p>
+                <p className="mt-3 text-base font-medium leading-relaxed text-emerald-50/95 sm:text-lg">
+                  <span className="font-semibold text-white">2.1 billion</span> people faced food insecurity in <span className="font-semibold text-amber-200">2025</span>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* How It Works Section */}
         <section
           id="how-it-works"
