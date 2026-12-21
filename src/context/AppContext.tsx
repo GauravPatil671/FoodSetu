@@ -110,6 +110,14 @@ interface AppContextValue {
 
 const STORAGE_KEY = 'foodsetu_app_state_v1';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isDemoUser(user: UserProfile | null | undefined): boolean {
+  if (!user) return false;
+  return !UUID_REGEX.test(user.id);
+}
+
 const DONATION_SELECT = `
   *,
   donor:profiles!donations_donor_id_fkey(organization_name, organization_type, phone, email),
@@ -237,7 +245,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (uid) {
           await fetchSupabaseData(uid);
         } else {
-          setState({ currentUser: null, donations: [], registeredUsers: [] });
+          setState((prev) =>
+            isDemoUser(prev.currentUser)
+              ? prev
+              : { currentUser: null, donations: [], registeredUsers: [] }
+          );
         }
       }
     );
@@ -248,7 +260,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'postgres_changes',
         { event: '*', schema: 'public', table: 'donations' },
         () => {
-          void fetchSupabaseData();
+          setState((prev) => {
+            if (isDemoUser(prev.currentUser)) return prev;
+            void fetchSupabaseData();
+            return prev;
+          });
         }
       )
       .subscribe();
@@ -387,9 +403,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoading(true);
     await simulateDelay(260);
     const demoUser =
-      state.registeredUsers.find((u) => u.id === DEMO_USERS[accountType].id) ??
-      DEMO_USERS[accountType];
-    setState((prev) => ({ ...prev, currentUser: demoUser }));
+      (isDemoUser(state.currentUser)
+        ? state.registeredUsers.find((u) => u.id === DEMO_USERS[accountType].id)
+        : undefined) ?? DEMO_USERS[accountType];
+
+    setState((prev) => {
+      const alreadyInDemo = isDemoUser(prev.currentUser);
+      return {
+        currentUser: demoUser,
+        donations:
+          alreadyInDemo && prev.donations.length > 0
+            ? prev.donations
+            : INITIAL_DONATIONS,
+        registeredUsers:
+          alreadyInDemo && prev.registeredUsers.length > 0
+            ? prev.registeredUsers
+            : [DEMO_USERS.donor, DEMO_USERS.ngo],
+      };
+    });
+
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
+
     setIsLoading(false);
     addToast({
       type: 'info',
@@ -522,7 +558,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateProfile = async (updates: Partial<UserProfile>) => {
     setIsLoading(true);
 
-    if (isSupabaseConfigured && supabase && state.currentUser) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const uploadedAvatar = updates.avatarUrl
         ? await uploadDataUrlIfNeeded(
             'avatars',
@@ -602,7 +638,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payload.pickupLocation.split(',')[0]?.trim() ||
       'Central Zone';
 
-    if (isSupabaseConfigured && supabase && state.currentUser) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const imageUrl = await uploadDataUrlIfNeeded(
         'food-images',
         state.currentUser.id,
@@ -699,7 +735,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoading(true);
     const activeNgo = state.currentUser ?? DEMO_USERS.ngo;
 
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const { data, error } = await supabase.rpc('claim_donation', {
         p_donation_id: donationId,
       });
@@ -775,7 +811,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const markCollected = async (donationId: string) => {
     setIsLoading(true);
 
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const { error } = await supabase
         .from('donations')
         .update({
@@ -827,7 +863,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cancelDonation = async (donationId: string) => {
     setIsLoading(true);
 
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && state.currentUser && !isDemoUser(state.currentUser)) {
       const { error } = await supabase.from('donations').delete().eq('id', donationId);
       setIsLoading(false);
       if (error) {
@@ -865,7 +901,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetDemoData = () => {
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && !isDemoUser(state.currentUser)) {
       void fetchSupabaseData(state.currentUser?.id);
       addToast({
         type: 'info',
@@ -1165,7 +1201,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         registeredUsers: state.registeredUsers,
         toasts,
         isLoading,
-        isDatabaseConnected: isSupabaseConfigured,
+        isDatabaseConnected: isSupabaseConfigured && !isDemoUser(state.currentUser),
         login,
         demoLogin,
         register,
