@@ -56,12 +56,15 @@ export const LandingPage: React.FC = () => {
 
       <main>
         {/* Hero Section */}
-        <section className="relative flex min-h-[540px] w-full items-center overflow-hidden sm:min-h-[600px] lg:min-h-[640px]">
+        <section className="relative flex min-h-[540px] w-full items-center overflow-hidden bg-[#091C14] sm:min-h-[600px] lg:min-h-[640px]">
           {/* Background Photograph */}
-          <div
+          <img
+            src="/images/hero-community.webp"
+            alt=""
             aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-[position:52%_68%] bg-no-repeat sm:bg-[position:56%_62%] lg:bg-[position:58%_58%]"
-            style={{ backgroundImage: "url('/images/hero-community.jpg')" }}
+            fetchPriority="high"
+            decoding="async"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[52%_68%] sm:object-[56%_62%] lg:object-[58%_58%]"
           />
           {/* Forest-Green Contrast Overlays */}
           <div
@@ -77,7 +80,7 @@ export const LandingPage: React.FC = () => {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-[#0D2B1F]/75 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur-sm">
                 <Leaf size={13} className="text-emerald-400" aria-hidden="true" />
-                <span>Mumbai Surplus Food Network</span>
+                <span>Surplus Food Network</span>
               </div>
 
               <h1 className="mt-5 font-[Manrope] text-[2rem] font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
