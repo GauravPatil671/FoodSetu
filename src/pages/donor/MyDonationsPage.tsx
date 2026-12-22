@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  Navigation,
   PackagePlus,
   Phone,
   Search,
@@ -323,12 +324,12 @@ export const MyDonationsPage: React.FC = () => {
                           variant="outline"
                           size="sm"
                           className="flex-1"
-                          leftIcon={<Phone size={13} />}
+                          leftIcon={<Navigation size={13} />}
                           onClick={() =>
                             setTrackingState({ donation: d, ngoName: d.claimedByOrg })
                           }
                         >
-                          Contact Rider
+                          Track Rider
                         </Button>
                         <Button
                           variant="primary"
@@ -415,12 +416,12 @@ export const MyDonationsPage: React.FC = () => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                leftIcon={<Phone size={13} />}
+                                leftIcon={<Navigation size={13} />}
                                 onClick={() =>
                                   setTrackingState({ donation: d, ngoName: d.claimedByOrg })
                                 }
                               >
-                                Contact Rider
+                                Track Rider
                               </Button>
                               <Button
                                 variant="primary"
