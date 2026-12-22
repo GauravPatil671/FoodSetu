@@ -73,7 +73,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [prevSessionKey, setPrevSessionKey] = useState(`${currentUser?.id ?? ''}:${requiredRole}`);
   const drawerDialogRef = useRef<HTMLDialogElement>(null);
+
+  const sessionKey = `${currentUser?.id ?? ''}:${requiredRole}`;
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    if (drawerOpen) {
+      setDrawerOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!isAuthReady) return;
@@ -92,7 +101,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
     } else if (!drawerOpen && dialog.open) {
       dialog.close();
     }
-  }, [drawerOpen]);
+  }, [drawerOpen, currentUser, requiredRole, isAuthReady]);
 
   if (!isAuthReady) {
     return (
@@ -146,6 +155,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ requiredRole }
   };
 
   const handleSwitchDemoRole = async () => {
+    setDrawerOpen(false);
     const targetRole: AccountType = requiredRole === 'donor' ? 'ngo' : 'donor';
     await demoLogin(targetRole);
     navigate(targetRole === 'donor' ? '/donor' : '/ngo');
